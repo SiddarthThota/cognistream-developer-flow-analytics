@@ -47,7 +47,7 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 
 - **Phase:** Week 1 – Foundation and Ingestion (14–20 December 2026)
 - **Active Day:** Day 1 – Project Foundation (14 December 2026)
-- **Working Tree State:** No initial Git commit has been made yet; `README.md` and `docs/` files are currently untracked locally.
+- **Working Tree State:** Initial local commit created on `main` (`3247a8e`); GitHub push pending separate owner approval.
 
 ---
 
@@ -63,7 +63,7 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | Finalize project scope (`docs/PROJECT_SCOPE.md`) | Completed | Day 1 Task 3: In-scope, out-of-scope, deliverables, acceptance criteria, and limitations documented |
 | Validate data sources (`docs/DATA_SOURCE_STRATEGY.md`) | Completed | Day 1 Task 4: GitHub API & GH Archive verified; ActivityWatch pending setup; Slack/CI/CD simulation strategy defined |
 | Validate environment (`docs/ENVIRONMENT_SETUP.md`) | Completed | Day 1 Task 5: Python 3.13.14, Node v24.14.1, Git 2.52.0 verified; Docker Desktop 28.2.2 installed (engine stopped); C: free space (15.33 GB) & RAM (2.45 GB free) flagged |
-| Initial Git baseline commit | Pending | Awaiting owner approval to stage and commit `README.md` and `docs/` |
+| Initial Git baseline commit (Day 1 Task 6) | Completed | Commit `3247a8e` (`docs: establish CogniStream project foundation`) verified locally; GitHub push pending separate owner approval |
 
 ---
 
@@ -80,13 +80,14 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 - [x] [PROJECT_SCOPE.md](./PROJECT_SCOPE.md) created (Day 1 Task 3).
 - [x] [DATA_SOURCE_STRATEGY.md](./DATA_SOURCE_STRATEGY.md) created (Day 1 Task 4: GitHub API & GH Archive verified; unified schema & provenance rules defined).
 - [x] [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md) created (Day 1 Task 5: Toolchain & hardware audit complete; Docker Engine start & C: disk space flagged).
+- [x] Initial local Git commit created and verified on `main` (`3247a8e` – `docs: establish CogniStream project foundation`).
 
 ---
 
 ## 7. Pending Activities
 
 ### Immediate / Day 1–2
-- [ ] Stage and create the initial Git commit on `main` (pending Project Owner approval).
+- [ ] Push local `main` commits to GitHub `origin/main` (pending separate Project Owner approval).
 - [ ] Day 2: Finalize functional and non-functional requirements (`docs/REQUIREMENTS.md`).
 - [ ] Day 2: Define system architecture and boundaries (`docs/ARCHITECTURE.md`).
 - [ ] Day 2: Define initial event schema and data dictionary (`docs/DATA_DICTIONARY.md`).
@@ -132,5 +133,5 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 ## 10. Overall Project Completion Status
 
 - **Codebase Status:** No application source code, database schemas, Docker configs, or test suites exist yet.
-- **Git Status:** `main` branch has **0 commits**; `README.md`, `docs/DEVELOPMENT_ROADMAP.md`, `docs/PROJECT_STATUS.md`, `docs/PROJECT_SCOPE.md`, `docs/DATA_SOURCE_STRATEGY.md`, and `docs/ENVIRONMENT_SETUP.md` are untracked.
-- **Next Authorized Step:** Await Project Owner review/approval of Day 1 documentation and instruction for initial Git commit or Day 2 tasks.
+- **Git Status:** Local `main` branch initialized with root commit `3247a8e` (`docs: establish CogniStream project foundation`); GitHub push pending separate owner approval.
+- **Next Authorized Step:** Await Project Owner approval for GitHub push and Day 2 tasks.
