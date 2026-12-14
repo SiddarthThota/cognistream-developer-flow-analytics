@@ -115,28 +115,17 @@ Every event ingested into CogniStream **must** carry explicit provenance fields 
 
 ---
 
-## 8. Unified Event Schema Proposal
+## 8. Unified Event Schema Summary
 
-### Field Specification
+> **Authoritative Contract:** The initial Day 1 schema proposal has been **superseded by [DATA_DICTIONARY.md](./DATA_DICTIONARY.md)**, which serves as the single authoritative event contract for CogniStream.
 
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `event_id` | `string` | **Mandatory** | Deterministic unique ID (e.g., `<source>:<native_id_or_hash>`) for idempotency |
-| `source` | `string` | **Mandatory** | Origin identifier (`github_api`, `activitywatch`, `gh_archive`, `slack_sim`, `cicd_sim`, `ide_sim`) |
-| `provenance_type` | `string` | **Mandatory** | `real_api`, `real_local`, `real_historical`, or `simulated_fixture` |
-| `event_type` | `string` | **Mandatory** | Normalized event action (e.g., `commit_push`, `ide_active`, `afk_start`, `slack_mention`, `build_failed`) |
-| `timestamp` | `string (ISO-8601 UTC)` | **Mandatory** | Event occurrence time standardized to UTC (`YYYY-MM-DDTHH:MM:SS.ffffffZ`) |
-| `developer_id` | `string` | **Mandatory** | Pseudonymous developer identifier (e.g., `dev_01` or hashed handle) |
-| `application` | `string` | Optional | Application or tool name (e.g., `vscode`, `github`, `slack`, `github_actions`) |
-| `activity_category` | `string` | **Mandatory** | High-level category (`coding`, `vcs`, `interruption_chat`, `interruption_cicd`, `idle`) |
-| `repository` | `string` | Optional | Repository identifier (`owner/repo`) when applicable |
-| `duration_seconds` | `float` | Optional | Event duration in seconds (primarily for ActivityWatch/IDE intervals) |
-| `is_simulated` | `boolean` | **Mandatory** | `true` for simulated/fixture events; `false` for genuine collected events |
-| `metadata` | `object (JSON)` | Optional | Source-specific non-PII attributes (e.g., PR number, notification severity, build status) |
-
-### Timestamp Standardization Rule
-- All incoming timestamps (with or without local offsets such as `+05:30`) are parsed as timezone-aware datetimes, converted to **UTC**, and serialized in ISO-8601 format ending in `Z`.
-- Events with unparseable or missing timestamps are rejected during normalization and logged.
+### Contract Highlights
+- **Event Identity (`event_id`):** Uses source-scoped native IDs (e.g., `github_api:44109823115`, or `activitywatch:<bucket_id>:<native_id>` to prevent cross-bucket collisions) and a full **64-character SHA-256** canonical hash fallback (`<source>:sha256_<64hex>`) when native IDs are absent.
+- **Developer Identity (`developer_id`):** Pseudonymous identifier (`dev_001` or `dev_<hmac12>`) derived via keyed HMAC-SHA-256 (`PSEUDONYM_HMAC_KEY` stored outside Git); cross-source handles require an explicit protected identity-linking mapping.
+- **Provenance:** Strictly validated `(source, provenance_type, is_simulated)` combinations matching Section 7 above and [DATA_DICTIONARY.md](./DATA_DICTIONARY.md).
+- **Timestamp:** Timezone-aware parsing standardized to UTC ISO-8601 with microsecond precision (`YYYY-MM-DDTHH:MM:SS.ffffffZ`); missing or invalid timestamps are rejected.
+- **Metadata (`metadata`):** Nullable JSON object (`dict[str, Any] | None`) at the logical contract level (serialized to canonical JSON string only at Polars/ClickHouse storage boundaries).
+- **Activity Categories:** `coding`, `vcs`, `interruption_chat`, `interruption_cicd`, `idle`, `other`.
 
 ### Representative JSON Examples (Illustrative Format Only)
 
@@ -148,7 +137,7 @@ Every event ingested into CogniStream **must** carry explicit provenance fields 
   "provenance_type": "real_api",
   "event_type": "commit_push",
   "timestamp": "2026-12-14T04:45:12.000000Z",
-  "developer_id": "dev_siddarth",
+  "developer_id": "dev_001",
   "application": "github",
   "activity_category": "vcs",
   "repository": "SiddarthThota/cognistream-developer-flow-analytics",
@@ -169,7 +158,7 @@ Every event ingested into CogniStream **must** carry explicit provenance fields 
   "provenance_type": "simulated_fixture",
   "event_type": "slack_mention",
   "timestamp": "2026-12-14T05:12:30.000000Z",
-  "developer_id": "dev_siddarth",
+  "developer_id": "dev_001",
   "application": "slack",
   "activity_category": "interruption_chat",
   "repository": null,

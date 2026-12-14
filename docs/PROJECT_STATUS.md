@@ -1,8 +1,8 @@
 # CogniStream – Project Status
 
-**Last Updated:** 14 December 2026 (Day 1)  
-**Current Phase:** Week 1 – Foundation and Ingestion (Day 1: Project Foundation)  
-**Overall Completion:** Initial Setup & Day 1 Documentation in Progress (~3% / 1 of 32 days active; 0 application code implemented)
+**Last Updated:** 15 December 2026 (Day 2)  
+**Current Phase:** Week 1 – Foundation and Ingestion (Day 2: Requirements, Architecture & Unified Event Schema)  
+**Overall Completion:** Day 1 Published (`origin/main`); Day 2 Technical Design Documentation Created (~6% / 2 of 32 days active; 0 application code implemented)
 
 ---
 
@@ -46,8 +46,9 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 ## 4. Current Project Phase
 
 - **Phase:** Week 1 – Foundation and Ingestion (14–20 December 2026)
-- **Active Day:** Day 1 – Project Foundation (14 December 2026)
-- **Working Tree State:** Initial local commit created on `main` (`3247a8e`); GitHub push pending separate owner approval.
+- **Active Day:** Day 2 – Requirements and Architecture (15 December 2026)
+- **GitHub Publication State:** Day 1 commits `3247a8e` and `41c2e24` are published and verified on `origin/main` (clean working tree prior to Day 2 edits).
+- **Working Tree State:** Day 2 documentation (`docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DATA_DICTIONARY.md`, and `docs/PROJECT_STATUS.md` updates) is uncommitted locally pending owner review.
 
 ---
 
@@ -62,8 +63,21 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | Establish `docs/PROJECT_STATUS.md` | Completed | Verified initial status, risks, and pending items recorded |
 | Finalize project scope (`docs/PROJECT_SCOPE.md`) | Completed | Day 1 Task 3: In-scope, out-of-scope, deliverables, acceptance criteria, and limitations documented |
 | Validate data sources (`docs/DATA_SOURCE_STRATEGY.md`) | Completed | Day 1 Task 4: GitHub API & GH Archive verified; ActivityWatch pending setup; Slack/CI/CD simulation strategy defined |
-| Validate environment (`docs/ENVIRONMENT_SETUP.md`) | Completed | Day 1 Task 5: Python 3.13.14, Node v24.14.1, Git 2.52.0 verified; Docker Desktop 28.2.2 installed (engine stopped); C: free space (15.33 GB) & RAM (2.45 GB free) flagged |
-| Initial Git baseline commit (Day 1 Task 6) | Completed | Commit `3247a8e` (`docs: establish CogniStream project foundation`) verified locally; GitHub push pending separate owner approval |
+| Validate environment (`docs/ENVIRONMENT_SETUP.md`) | Completed | Day 1 Task 5 (Historical 14 Dec 2026 audit): Python 3.13.14, Node v24.14.1, Git 2.52.0 verified; Docker Desktop 28.2.2 installed (Engine was stopped on 14 Dec 2026); `C:` 15.33 GB free & RAM 2.45 GB free (14 Dec 2026 observations) |
+| Initial Git baseline commit (Day 1 Task 6) | Completed | Commits `3247a8e` (`docs: establish CogniStream project foundation`) and `41c2e24` (`docs: record Day 1 completion`) verified locally |
+| GitHub push & remote verification (Day 1 Task 7) | Completed | Pushed `3247a8e` and `41c2e24` to `origin/main`; remote `HEAD` verified at `41c2e24` |
+
+---
+
+## 5b. Day 2 Progress (15 December 2026)
+
+| Day 2 Task | Status | Notes / Evidence |
+|---|---|---|
+| Requirements engineering (`docs/REQUIREMENTS.md`) | Completed | Defined `FR-001`–`FR-018`, `NFR-001`–`NFR-009`, `BR-001`–`BR-006`, `AC-001`–`AC-008`, and test traceability |
+| System architecture (`docs/ARCHITECTURE.md`) | Completed | Documented 9 logical layers, Mermaid diagrams, resource-aware Windows + Docker/WSL2 deployment |
+| Unified event data dictionary (`docs/DATA_DICTIONARY.md`) | Completed | Resolved event ID, provenance matrix, UTC time, nullability, categories, and cross-layer type mappings |
+| Cross-document consistency & status update | Completed | Corrected Day 1 GitHub push status, applied Day 2 technical review corrections, and verified alignment across `docs/` |
+| Docker Desktop UI update (15 Dec 2026) | Observed (Pending CLI) | 15 Dec 2026 UI screenshot reports Engine running (vs. stopped on 14 Dec 2026); CLI (`docker info`) & test-container verification remain pending Day 3 |
 
 ---
 
@@ -80,17 +94,18 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 - [x] [PROJECT_SCOPE.md](./PROJECT_SCOPE.md) created (Day 1 Task 3).
 - [x] [DATA_SOURCE_STRATEGY.md](./DATA_SOURCE_STRATEGY.md) created (Day 1 Task 4: GitHub API & GH Archive verified; unified schema & provenance rules defined).
 - [x] [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md) created (Day 1 Task 5: Toolchain & hardware audit complete; Docker Engine start & C: disk space flagged).
-- [x] Initial local Git commit created and verified on `main` (`3247a8e` – `docs: establish CogniStream project foundation`).
+- [x] Initial local Git commits created and verified on `main` (`3247a8e` – `docs: establish CogniStream project foundation`; `41c2e24` – `docs: record Day 1 completion`).
+- [x] Day 1 commits pushed and verified on GitHub `origin/main` (`41c2e24`).
+- [x] [REQUIREMENTS.md](./REQUIREMENTS.md) created (Day 2 Task 1).
+- [x] [ARCHITECTURE.md](./ARCHITECTURE.md) created (Day 2 Task 2).
+- [x] [DATA_DICTIONARY.md](./DATA_DICTIONARY.md) created (Day 2 Task 3).
 
 ---
 
 ## 7. Pending Activities
 
-### Immediate / Day 1–2
-- [ ] Push local `main` commits to GitHub `origin/main` (pending separate Project Owner approval).
-- [ ] Day 2: Finalize functional and non-functional requirements (`docs/REQUIREMENTS.md`).
-- [ ] Day 2: Define system architecture and boundaries (`docs/ARCHITECTURE.md`).
-- [ ] Day 2: Define initial event schema and data dictionary (`docs/DATA_DICTIONARY.md`).
+### Immediate / Day 2–3
+- [ ] Review and commit/push Day 2 documentation (`docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DATA_DICTIONARY.md`, `docs/PROJECT_STATUS.md`) upon Project Owner approval.
 
 ### Week 1–4 Implementation (Not Started)
 - [ ] Day 3: Validate local environment (Python, Node.js/npm, Git, Docker Desktop) and create `.gitignore` / `.env.example`.
@@ -109,7 +124,7 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | Risk | Impact | Mitigation Strategy |
 |---|---|---|
 | **Airflow on Windows** | Apache Airflow is not natively supported on Windows | Validate Docker Desktop (WSL2) on Day 3 and run Airflow in containers on Day 6 |
-| **Docker Engine & Disk Space** | Docker Desktop installed but Engine stopped; `C:` has only `15.33 GB` free | User to start Docker Desktop before Day 3/6; consider relocating Docker data root to `E:` (`162.42 GB` free) |
+| **Docker Verification & Disk Space** | Historical 14 Dec 2026 audit found Docker Engine stopped and `C:` at `15.33 GB` free (RAM `2.45 GB` free); 15 Dec 2026 UI screenshot shows Engine running, but CLI/container execution is not yet verified | Run `docker info` and test-container check on Day 3; monitor `C:` disk usage or consider relocating Docker data root to `E:` (`162.42 GB` free as of 14 Dec 2026) |
 | **Local Resource Footprint** | Running Airflow, ClickHouse, FastAPI, and React together can strain RAM | Use lightweight Docker Compose configurations and profile memory usage |
 | **Data Source Availability** | Private Slack/CI/CD APIs or live ActivityWatch may be unavailable | Strictly separate real API data from clearly labelled JSON simulations/fixtures |
 | **Pipeline Idempotency** | Airflow retries or re-runs could duplicate events in ClickHouse | Enforce deterministic event IDs and deduplication in Polars + ClickHouse schema |
@@ -133,5 +148,5 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 ## 10. Overall Project Completion Status
 
 - **Codebase Status:** No application source code, database schemas, Docker configs, or test suites exist yet.
-- **Git Status:** Local `main` branch initialized with root commit `3247a8e` (`docs: establish CogniStream project foundation`); GitHub push pending separate owner approval.
-- **Next Authorized Step:** Await Project Owner approval for GitHub push and Day 2 tasks.
+- **Git Status:** `origin/main` is published at `41c2e24` (`docs: record Day 1 completion`). Local workspace has uncommitted Day 2 documentation (`docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DATA_DICTIONARY.md`, and `docs/PROJECT_STATUS.md`).
+- **Next Authorized Step:** Await Project Owner review/approval of Day 2 documentation before committing or starting Day 3 environment validation.
