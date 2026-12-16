@@ -1,8 +1,10 @@
 # CogniStream – Project Status
 
-**Last Updated:** 15 December 2026 (Day 2)  
-**Current Phase:** Week 1 – Foundation and Ingestion (Day 2: Requirements, Architecture & Unified Event Schema)  
-**Overall Completion:** Day 1 Published (`origin/main`); Day 2 Technical Design Documentation Created (~6% / 2 of 32 days active; 0 application code implemented)
+**Last Updated:** 16 December 2026 (Day 3)
+
+**Current Phase:** Week 1 – Foundation and Ingestion (Day 3: Environment Validation & Safety Configuration — PARTIAL PASS)
+
+**Overall Completion:** Days 1–2 Published (`origin/main` at `ae355f0`); Day 3 Completed (`PARTIAL PASS`, ~9% / 3 of 32 days active; 0 application code implemented)
 
 ---
 
@@ -34,21 +36,21 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 
 | Layer | Technology | Current Status |
 |---|---|---|
-| **Orchestration** | Apache Airflow | Not yet configured (Planned: Day 6) |
-| **Transformation** | Python + Polars | Not yet configured (Planned: Days 3–5, 10) |
-| **Analytical Database** | ClickHouse | Not yet deployed (Planned: Days 8–9) |
-| **Backend API** | FastAPI | Not yet initialized (Planned: Days 22–23) |
-| **Frontend & Charts** | React + Tremor | Not yet initialized (Planned: Day 7) |
-| **Testing & Containers** | Pytest, React testing tools, Docker Desktop | Not yet configured (Planned: Day 3, 27) |
+| **Orchestration** | Apache Airflow | Excluded from Windows `.venv`; planned for Docker (Day 6) |
+| **Transformation** | Python + Polars | `.venv` Python `3.12.15` + `polars 2.2.0` installed (Day 3); processing code not yet implemented |
+| **Analytical Database** | ClickHouse | Not yet deployed (Planned: Days 8–9); `clickhouse-connect 1.14.0` installed in `.venv` |
+| **Backend API** | FastAPI | Not yet initialized (Planned: Days 22–23); `fastapi 0.168.1` & `uvicorn 0.58.0` installed in `.venv` |
+| **Frontend & Charts** | React + Tremor | Not yet scaffolded (Planned: Day 7); Node.js `v24.14.1` & npm `11.11.0` verified |
+| **Testing & Containers** | Pytest, React testing tools, Docker Desktop | `pytest 9.2.0` installed in `.venv`; Docker Desktop `4.42.1` / Engine `28.2.2` / WSL2 `2.5.10.0` verified running (container execution **NOT YET TESTED**) |
 
 ---
 
 ## 4. Current Project Phase
 
 - **Phase:** Week 1 – Foundation and Ingestion (14–20 December 2026)
-- **Active Day:** Day 2 – Requirements and Architecture (15 December 2026)
-- **GitHub Publication State:** Day 1 commits `3247a8e` and `41c2e24` are published and verified on `origin/main` (clean working tree prior to Day 2 edits).
-- **Working Tree State:** Day 2 documentation (`docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DATA_DICTIONARY.md`, and `docs/PROJECT_STATUS.md` updates) is uncommitted locally pending owner review.
+- **Active Day:** Day 3 – Environment Validation & Safety Configuration (16 December 2026, Completed — **PARTIAL PASS**)
+- **GitHub Publication State:** Days 1–2 commits (`3247a8e`, `41c2e24`, and `ae355f0fb823cd6d852dfa4a05ebf40f026c011a`) are published and verified on `origin/main`.
+- **Working Tree State:** Day 3 deliverables (`.gitignore`, `.env.example`, and `docs/PROJECT_STATUS.md` updates) are uncommitted locally pending owner review and approval.
 
 ---
 
@@ -77,7 +79,22 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | System architecture (`docs/ARCHITECTURE.md`) | Completed | Documented 9 logical layers, Mermaid diagrams, resource-aware Windows + Docker/WSL2 deployment |
 | Unified event data dictionary (`docs/DATA_DICTIONARY.md`) | Completed | Resolved event ID, provenance matrix, UTC time, nullability, categories, and cross-layer type mappings |
 | Cross-document consistency & status update | Completed | Corrected Day 1 GitHub push status, applied Day 2 technical review corrections, and verified alignment across `docs/` |
-| Docker Desktop UI update (15 Dec 2026) | Observed (Pending CLI) | 15 Dec 2026 UI screenshot reports Engine running (vs. stopped on 14 Dec 2026); CLI (`docker info`) & test-container verification remain pending Day 3 |
+| Docker Desktop UI update (15 Dec 2026) | Observed (Historical) | 15 Dec 2026 UI screenshot reported Engine running; CLI verification followed on Day 3 (16 Dec 2026) |
+| Day 2 local commit & GitHub push | Completed | Commit `ae355f0fb823cd6d852dfa4a05ebf40f026c011a` (`docs: finalize requirements architecture and event schema`) verified on `origin/main` |
+
+---
+
+## 5c. Day 3 Progress (16 December 2026 — Result: PARTIAL PASS)
+
+| Day 3 Task | Status | Notes / Evidence |
+|---|---|---|
+| Task 1: Read-only environment baseline audit | Completed | Audited repo, Python, Node, Git, Docker/WSL2 (Engine initially stopped), RAM, disks, and ActivityWatch |
+| Task 2: Repository safety configuration | Completed | Created `.gitignore` and `.env.example` (13 placeholder vars, no secrets); verified `git check-ignore` |
+| Task 3: Python `.venv` & core dependencies | Completed | Created Python `3.12.15` `.venv`; installed 9 core packages; `pip check` passed (`No broken requirements found.`); Airflow excluded for Docker |
+| Task 4: Docker & WSL2 verification | Completed (PARTIAL PASS) | Verified Docker Desktop `4.42.1`, Engine `28.2.2`, Compose `v2.37.1`, WSL2 `2.5.10.0` running; 4 unrelated `veridex-*` containers running; container execution **NOT YET TESTED** |
+| Task 5: Node.js & Git verification | Completed | Verified Node `v24.14.1`, npm `11.11.0`, Git `2.52.0`, `HEAD` == `origin/main` (`ae355f0`) |
+| Task 6: Consolidated final environment validation | Completed (PARTIAL PASS) | Last recorded audit (16 Dec 2026): `C:` `21.41 GB` free, `E:` `161.9 GB` free, host RAM `2.37 GB` free; ActivityWatch not installed (`ide_sim` fallback available) |
+| Day 3 final Git commit | Pending | `.gitignore`, `.env.example`, and `docs/PROJECT_STATUS.md` awaiting owner approval to stage/commit |
 
 ---
 
@@ -99,18 +116,22 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 - [x] [REQUIREMENTS.md](./REQUIREMENTS.md) created (Day 2 Task 1).
 - [x] [ARCHITECTURE.md](./ARCHITECTURE.md) created (Day 2 Task 2).
 - [x] [DATA_DICTIONARY.md](./DATA_DICTIONARY.md) created (Day 2 Task 3).
+- [x] Day 2 documentation committed and published to GitHub `origin/main` (`ae355f0fb823cd6d852dfa4a05ebf40f026c011a`).
+- [x] `.gitignore` and `.env.example` created and verified with `git check-ignore` (Day 3 Task 2).
+- [x] Isolated Python `3.12.15` `.venv` created with 9 core dependencies and passing `pip check` (Day 3 Task 3).
+- [x] Node.js `v24.14.1`, npm `11.11.0`, Git `2.52.0`, Docker Desktop `4.42.1` / Engine `28.2.2` / Compose `v2.37.1`, and WSL2 `2.5.10.0` verified (Day 3 Tasks 4–6; container execution **NOT YET TESTED**).
 
 ---
 
 ## 7. Pending Activities
 
-### Immediate / Day 2–3
-- [ ] Review and commit/push Day 2 documentation (`docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DATA_DICTIONARY.md`, `docs/PROJECT_STATUS.md`) upon Project Owner approval.
+### Immediate / Day 3–4
+- [ ] Commit and push Day 3 deliverables (`.gitignore`, `.env.example`, `docs/PROJECT_STATUS.md`) upon Project Owner approval.
+- [ ] Day 4: Design and implement source connectors (`ingestion/`) for GitHub, ActivityWatch / `ide_sim`, `slack_sim`, and `cicd_sim`.
 
 ### Week 1–4 Implementation (Not Started)
-- [ ] Day 3: Validate local environment (Python, Node.js/npm, Git, Docker Desktop) and create `.gitignore` / `.env.example`.
 - [ ] Days 4–5: Implement source connectors (`ingestion/`) and unified event normalization/fixtures.
-- [ ] Day 6: Configure Apache Airflow and initial DAG (`airflow/`).
+- [ ] Day 6: Configure Apache Airflow in Docker and initial DAG (`airflow/`), including first container execution test.
 - [ ] Day 7: Scaffold React + Tremor frontend (`frontend/`).
 - [ ] Days 8–14: Deploy ClickHouse (`database/`), implement Polars transformations (`processing/`), load pipeline, baseline KPIs, and initial dashboard.
 - [ ] Days 15–21: Implement sessionization, flow-state detection, interruption analysis, context switching, recovery time, and analytical tests (`tests/`).
@@ -124,9 +145,9 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | Risk | Impact | Mitigation Strategy |
 |---|---|---|
 | **Airflow on Windows** | Apache Airflow is not natively supported on Windows | Validate Docker Desktop (WSL2) on Day 3 and run Airflow in containers on Day 6 |
-| **Docker Verification & Disk Space** | Historical 14 Dec 2026 audit found Docker Engine stopped and `C:` at `15.33 GB` free (RAM `2.45 GB` free); 15 Dec 2026 UI screenshot shows Engine running, but CLI/container execution is not yet verified | Run `docker info` and test-container check on Day 3; monitor `C:` disk usage or consider relocating Docker data root to `E:` (`162.42 GB` free as of 14 Dec 2026) |
-| **Local Resource Footprint** | Running Airflow, ClickHouse, FastAPI, and React together can strain RAM | Use lightweight Docker Compose configurations and profile memory usage |
-| **Data Source Availability** | Private Slack/CI/CD APIs or live ActivityWatch may be unavailable | Strictly separate real API data from clearly labelled JSON simulations/fixtures |
+| **Docker Verification, Disk & RAM** | Last recorded audit (16 Dec 2026): Docker `28.2.2` & WSL2 `2.5.10.0` running, `C:` `21.41 GB` free, `E:` `161.9 GB` free, host free RAM `2.37 GB`, and 4 unrelated `veridex-*` containers running; container execution is **NOT YET TESTED** | Obtain explicit owner approval before stopping/modifying `veridex-*` containers to free RAM; validate container startup on Day 6/8; monitor `C:` disk space |
+| **Local Resource Footprint** | Running Airflow, ClickHouse, FastAPI, and React together can strain `15.69 GB` total RAM (`2.37 GB` free at 16 Dec 2026 audit) | Use lightweight Docker Compose configurations and profile memory usage |
+| **ActivityWatch Availability** | ActivityWatch is not installed locally (verified 16 Dec 2026); private Slack/CI/CD APIs unavailable | Use documented `ide_sim`, `slack_sim`, and `cicd_sim` JSON fixtures alongside real GitHub API events, strictly separated by provenance flags |
 | **Pipeline Idempotency** | Airflow retries or re-runs could duplicate events in ClickHouse | Enforce deterministic event IDs and deduplication in Polars + ClickHouse schema |
 | **Metric Definition Drift** | Inconsistent thresholds across Polars, SQL, API, and UI | Document formal metric rules and edge cases in `docs/METRICS.md` prior to coding |
 | **Scope Creep** | Adding unapproved ML/enterprise features within 32-day timeline | Enforce `docs/PROJECT_SCOPE.md` boundaries and prioritize mandatory `v1.0.0` deliverables |
@@ -147,6 +168,6 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 
 ## 10. Overall Project Completion Status
 
-- **Codebase Status:** No application source code, database schemas, Docker configs, or test suites exist yet.
-- **Git Status:** `origin/main` is published at `41c2e24` (`docs: record Day 1 completion`). Local workspace has uncommitted Day 2 documentation (`docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DATA_DICTIONARY.md`, and `docs/PROJECT_STATUS.md`).
-- **Next Authorized Step:** Await Project Owner review/approval of Day 2 documentation before committing or starting Day 3 environment validation.
+- **Codebase Status:** No application source code, database schemas, Docker Compose files, or test suites exist yet.
+- **Git Status:** `origin/main` is published at `ae355f0fb823cd6d852dfa4a05ebf40f026c011a` (`docs: finalize requirements architecture and event schema`). Local workspace has `.gitignore`, `.env.example`, and updated `docs/PROJECT_STATUS.md` awaiting Day 3 commit approval.
+- **Next Authorized Step:** Await Project Owner review and approval for the Day 3 Git finalization commit, then proceed to Day 4 (`ingestion/` source connectors).

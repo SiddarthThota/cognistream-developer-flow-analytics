@@ -1,0 +1,55 @@
+# ==============================================================================
+# CogniStream – Git Ignore Rules
+# ==============================================================================
+
+# --- Python ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- Environment & Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# --- Node.js & Frontend ---
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# --- IDE & Operating System ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.swp
+
+# --- Local Runtime Data, Logs & Container Volumes ---
+# Keep deterministic fixtures (e.g., fixtures/, tests/fixtures/) tracked;
+# ignore generated raw/staging/processed outputs, logs, and local DB volumes.
+data/raw/
+data/staging/
+data/processed/
+airflow/logs/
+database/data/
+*.log
+*.sqlite3
