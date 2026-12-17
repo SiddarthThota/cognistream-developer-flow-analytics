@@ -1,0 +1,26 @@
+[
+  {
+    "fixture_id": "slack_sim_20261214_001",
+    "simulated": true,
+    "note": "Simulated Slack interruption fixture (not live workspace telemetry)",
+    "timestamp": "2026-12-14T10:36:15Z",
+    "developer_handle": "dev_001",
+    "application": "slack",
+    "event_type": "slack_mention",
+    "channel_type": "public_channel",
+    "notification_category": "direct_mention",
+    "interruption_severity": "medium"
+  },
+  {
+    "fixture_id": "slack_sim_20261214_002",
+    "simulated": true,
+    "note": "Simulated Slack DM interruption fixture (not live workspace telemetry)",
+    "timestamp": "2026-12-14T11:15:00Z",
+    "developer_handle": "dev_001",
+    "application": "slack",
+    "event_type": "slack_dm",
+    "channel_type": "dm",
+    "notification_category": "direct_message",
+    "interruption_severity": "high"
+  }
+]

@@ -1,10 +1,10 @@
 # CogniStream – Project Status
 
-**Last Updated:** 16 December 2026 (Day 3)
+**Last Updated:** 17 December 2026 (Day 4)
 
-**Current Phase:** Week 1 – Foundation and Ingestion (Day 3: Environment Validation & Safety Configuration — PARTIAL PASS)
+**Current Phase:** Week 1 – Foundation and Ingestion (Day 4: Source Connectors Implemented & Offline Tested)
 
-**Overall Completion:** Days 1–2 Published (`origin/main` at `ae355f0`); Day 3 Completed (`PARTIAL PASS`, ~9% / 3 of 32 days active; 0 application code implemented)
+**Overall Completion:** Days 1–3 Published (`origin/main` at `811fe70`); Day 4 Source Connectors Implemented & Tested (`19/19` offline Pytest passing, ~12% / 4 of 32 days active)
 
 ---
 
@@ -37,7 +37,7 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | Layer | Technology | Current Status |
 |---|---|---|
 | **Orchestration** | Apache Airflow | Excluded from Windows `.venv`; planned for Docker (Day 6) |
-| **Transformation** | Python + Polars | `.venv` Python `3.12.15` + `polars 2.2.0` installed (Day 3); processing code not yet implemented |
+| **Transformation** | Python + Polars | `.venv` Python `3.12.15` + `polars 2.2.0` installed; Day 4 `ingestion/` connectors implemented; Polars normalization planned for Day 5/10 |
 | **Analytical Database** | ClickHouse | Not yet deployed (Planned: Days 8–9); `clickhouse-connect 1.14.0` installed in `.venv` |
 | **Backend API** | FastAPI | Not yet initialized (Planned: Days 22–23); `fastapi 0.168.1` & `uvicorn 0.58.0` installed in `.venv` |
 | **Frontend & Charts** | React + Tremor | Not yet scaffolded (Planned: Day 7); Node.js `v24.14.1` & npm `11.11.0` verified |
@@ -48,9 +48,9 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 ## 4. Current Project Phase
 
 - **Phase:** Week 1 – Foundation and Ingestion (14–20 December 2026)
-- **Active Day:** Day 3 – Environment Validation & Safety Configuration (16 December 2026, Completed — **PARTIAL PASS**)
-- **GitHub Publication State:** Days 1–2 commits (`3247a8e`, `41c2e24`, and `ae355f0fb823cd6d852dfa4a05ebf40f026c011a`) are published and verified on `origin/main`.
-- **Working Tree State:** Day 3 deliverables (`.gitignore`, `.env.example`, and `docs/PROJECT_STATUS.md` updates) are uncommitted locally pending owner review and approval.
+- **Active Day:** Day 4 – Source Connectors (17 December 2026, Implemented & Offline Tested)
+- **GitHub Publication State:** Days 1–3 commits (`3247a8e`, `41c2e24`, `ae355f0`, and `811fe70f19dd9ccb5f4cb46f87357ccf6919bdea`) are published and verified on `origin/main`.
+- **Working Tree State:** Day 4 source connector implementation (`ingestion/`, `data/fixtures/`, `tests/ingestion/`, and `docs/PROJECT_STATUS.md`) is uncommitted locally pending owner review.
 
 ---
 
@@ -94,7 +94,20 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | Task 4: Docker & WSL2 verification | Completed (PARTIAL PASS) | Verified Docker Desktop `4.42.1`, Engine `28.2.2`, Compose `v2.37.1`, WSL2 `2.5.10.0` running; 4 unrelated `veridex-*` containers running; container execution **NOT YET TESTED** |
 | Task 5: Node.js & Git verification | Completed | Verified Node `v24.14.1`, npm `11.11.0`, Git `2.52.0`, `HEAD` == `origin/main` (`ae355f0`) |
 | Task 6: Consolidated final environment validation | Completed (PARTIAL PASS) | Last recorded audit (16 Dec 2026): `C:` `21.41 GB` free, `E:` `161.9 GB` free, host RAM `2.37 GB` free; ActivityWatch not installed (`ide_sim` fallback available) |
-| Day 3 final Git commit | Pending | `.gitignore`, `.env.example`, and `docs/PROJECT_STATUS.md` awaiting owner approval to stage/commit |
+| Day 3 final Git commit & GitHub push | Completed | Commit `811fe70f19dd9ccb5f4cb46f87357ccf6919bdea` (`chore: finalize Day 3 development environment setup`) published and verified on `origin/main` |
+
+---
+
+## 5d. Day 4 Progress (17 December 2026)
+
+| Day 4 Task | Status | Notes / Evidence |
+|---|---|---|
+| Base contracts, config & exceptions (`ingestion/`) | Completed & Tested | Implemented `BaseConnector`, `RawSourceRecord`, `ExtractionResult`, `PROVENANCE_MAP`, `IngestionSettings` (`SecretStr`), and typed exception hierarchy |
+| GitHub REST API connector (`ingestion/github/`) | Completed & Offline Tested | Bounded pagination, optional `GITHUB_TOKEN` auth, rate-limit exhaustion stop, timeout/HTTP error handling, no token in logs (`7` tests passing) |
+| ActivityWatch connector (`ingestion/activitywatch/`) | Completed & Offline Tested | Bucket discovery, privacy sanitization (strips `title`/`file`), graceful unavailable handling (`4` tests passing; live local service not installed) |
+| Simulation fixture loaders (`ingestion/fixtures/` + `data/fixtures/`) | Completed & Offline Tested | Deterministic JSON/NDJSON loaders + sample fixtures for `ide_sim`, `slack_sim`, `cicd_sim` enforcing `is_simulated=True` (`8` tests passing) |
+| Offline Pytest & dependency check | Completed | `pytest tests/ingestion -v`: `19 passed in 25.70s`; `pip check`: `No broken requirements found.` |
+| Day 5 normalization handoff | Documented | Connectors return `ExtractionResult` / `RawSourceRecord` preserving raw payloads & `bucket_id` without premature `UnifiedEvent` normalization |
 
 ---
 
@@ -120,17 +133,19 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 - [x] `.gitignore` and `.env.example` created and verified with `git check-ignore` (Day 3 Task 2).
 - [x] Isolated Python `3.12.15` `.venv` created with 9 core dependencies and passing `pip check` (Day 3 Task 3).
 - [x] Node.js `v24.14.1`, npm `11.11.0`, Git `2.52.0`, Docker Desktop `4.42.1` / Engine `28.2.2` / Compose `v2.37.1`, and WSL2 `2.5.10.0` verified (Day 3 Tasks 4–6; container execution **NOT YET TESTED**).
+- [x] Day 3 environment setup committed and published to GitHub `origin/main` (`811fe70f19dd9ccb5f4cb46f87357ccf6919bdea`).
+- [x] Day 4 source connector foundation implemented (`ingestion/`, `data/fixtures/`, `tests/ingestion/`) with `19/19` offline Pytest tests passing and clean `pip check`.
 
 ---
 
 ## 7. Pending Activities
 
-### Immediate / Day 3–4
-- [ ] Commit and push Day 3 deliverables (`.gitignore`, `.env.example`, `docs/PROJECT_STATUS.md`) upon Project Owner approval.
-- [ ] Day 4: Design and implement source connectors (`ingestion/`) for GitHub, ActivityWatch / `ide_sim`, `slack_sim`, and `cicd_sim`.
+### Immediate / Day 4–5
+- [ ] Review and commit/push Day 4 source connectors (`ingestion/`, `data/fixtures/`, `tests/ingestion/`, `docs/PROJECT_STATUS.md`) upon Project Owner approval.
+- [ ] Day 5: Implement unified event normalization, UTC timestamp standardization, deterministic `event_id` (64-hex SHA-256 fallback & bucket namespaces), HMAC-SHA-256 pseudonymization, and schema validation (`DATA_DICTIONARY.md`).
 
-### Week 1–4 Implementation (Not Started)
-- [ ] Days 4–5: Implement source connectors (`ingestion/`) and unified event normalization/fixtures.
+### Week 1–4 Implementation (Remaining)
+- [ ] Day 5: Implement unified event normalization and strict schema validation.
 - [ ] Day 6: Configure Apache Airflow in Docker and initial DAG (`airflow/`), including first container execution test.
 - [ ] Day 7: Scaffold React + Tremor frontend (`frontend/`).
 - [ ] Days 8–14: Deploy ClickHouse (`database/`), implement Polars transformations (`processing/`), load pipeline, baseline KPIs, and initial dashboard.
@@ -168,6 +183,6 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 
 ## 10. Overall Project Completion Status
 
-- **Codebase Status:** No application source code, database schemas, Docker Compose files, or test suites exist yet.
-- **Git Status:** `origin/main` is published at `ae355f0fb823cd6d852dfa4a05ebf40f026c011a` (`docs: finalize requirements architecture and event schema`). Local workspace has `.gitignore`, `.env.example`, and updated `docs/PROJECT_STATUS.md` awaiting Day 3 commit approval.
-- **Next Authorized Step:** Await Project Owner review and approval for the Day 3 Git finalization commit, then proceed to Day 4 (`ingestion/` source connectors).
+- **Codebase Status:** Day 4 `ingestion/` source connectors, `data/fixtures/` simulation fixtures, and `tests/ingestion/` offline Pytest suite (`19 passed`) are implemented locally. Processing, Airflow DAGs, ClickHouse schemas, FastAPI, and React are not yet implemented.
+- **Git Status:** `origin/main` is published at `811fe70f19dd9ccb5f4cb46f87357ccf6919bdea` (`chore: finalize Day 3 development environment setup`). Local workspace has uncommitted Day 4 implementation files awaiting owner review.
+- **Next Authorized Step:** Await Project Owner review and approval of Day 4 deliverables before committing or starting Day 5 unified event normalization.

@@ -1,0 +1,25 @@
+[
+  {
+    "fixture_id": "ide_sim_20261214_001",
+    "simulated": true,
+    "note": "Simulated IDE activity fallback fixture (not live ActivityWatch telemetry)",
+    "timestamp": "2026-12-14T09:00:00Z",
+    "duration_seconds": 5700.0,
+    "developer_handle": "dev_001",
+    "application": "vscode",
+    "event_type": "ide_active",
+    "language": "python",
+    "project": "cognistream-developer-flow-analytics"
+  },
+  {
+    "fixture_id": "ide_sim_20261214_002",
+    "simulated": true,
+    "note": "Simulated IDE AFK fixture (not live ActivityWatch telemetry)",
+    "timestamp": "2026-12-14T10:35:00Z",
+    "duration_seconds": 420.0,
+    "developer_handle": "dev_001",
+    "application": "vscode",
+    "event_type": "afk_period",
+    "status": "afk"
+  }
+]

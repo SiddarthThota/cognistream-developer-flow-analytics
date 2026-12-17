@@ -1,0 +1,16 @@
+[
+  {
+    "fixture_id": "cicd_sim_20261214_001",
+    "simulated": true,
+    "note": "Simulated CI/CD pipeline fixture (not live CI telemetry)",
+    "timestamp": "2026-12-14T11:30:00Z",
+    "developer_handle": "dev_001",
+    "application": "github_actions",
+    "event_type": "build_failed",
+    "repository": "SiddarthThota/cognistream-developer-flow-analytics",
+    "pipeline_name": "ci-pytest",
+    "trigger": "push",
+    "status": "failed",
+    "duration_seconds": 95.0
+  }
+]
