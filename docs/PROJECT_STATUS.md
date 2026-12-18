@@ -1,10 +1,10 @@
 # CogniStream – Project Status
 
-**Last Updated:** 17 December 2026 (Day 4)
+**Last Updated:** 18 December 2026 (Day 5)
 
-**Current Phase:** Week 1 – Foundation and Ingestion (Day 4: Source Connectors Implemented & Offline Tested)
+**Current Phase:** Week 1 – Foundation and Ingestion (Day 5: Unified Event Normalization & Quarantine — Pending Final Architect/Owner Approval)
 
-**Overall Completion:** Days 1–3 Published (`origin/main` at `811fe70`); Day 4 Source Connectors Implemented & Tested (`19/19` offline Pytest passing, ~12% / 4 of 32 days active)
+**Overall Completion:** Days 1–4 Published (`origin/main` at `eee931e`); Day 5 Event Normalization & Integration Tests Passing (`150/150` offline Pytest passing, ~16% / 5 of 32 days active)
 
 ---
 
@@ -37,7 +37,7 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | Layer | Technology | Current Status |
 |---|---|---|
 | **Orchestration** | Apache Airflow | Excluded from Windows `.venv`; planned for Docker (Day 6) |
-| **Transformation** | Python + Polars | `.venv` Python `3.12.15` + `polars 2.2.0` installed; Day 4 `ingestion/` connectors implemented; Polars normalization planned for Day 5/10 |
+| **Transformation** | Python + Polars | `.venv` Python `3.12.15` + `polars 2.2.0` installed; Day 4 `ingestion/` & Day 5 `processing/` normalization/quarantine implemented; Polars analytical transformations planned for Day 10+ |
 | **Analytical Database** | ClickHouse | Not yet deployed (Planned: Days 8–9); `clickhouse-connect 1.14.0` installed in `.venv` |
 | **Backend API** | FastAPI | Not yet initialized (Planned: Days 22–23); `fastapi 0.168.1` & `uvicorn 0.58.0` installed in `.venv` |
 | **Frontend & Charts** | React + Tremor | Not yet scaffolded (Planned: Day 7); Node.js `v24.14.1` & npm `11.11.0` verified |
@@ -48,9 +48,9 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 ## 4. Current Project Phase
 
 - **Phase:** Week 1 – Foundation and Ingestion (14–20 December 2026)
-- **Active Day:** Day 4 – Source Connectors (17 December 2026, Implemented & Offline Tested)
-- **GitHub Publication State:** Days 1–3 commits (`3247a8e`, `41c2e24`, `ae355f0`, and `811fe70f19dd9ccb5f4cb46f87357ccf6919bdea`) are published and verified on `origin/main`.
-- **Working Tree State:** Day 4 source connector implementation (`ingestion/`, `data/fixtures/`, `tests/ingestion/`, and `docs/PROJECT_STATUS.md`) is uncommitted locally pending owner review.
+- **Active Day:** Day 5 – Event Normalization (18 December 2026, Implemented & Offline-Tested — Pending Final Architect/Owner Approval)
+- **GitHub Publication State:** Days 1–4 commits (`3247a8e`, `41c2e24`, `ae355f0`, `811fe70`, and `eee931e5edcaa0ccf9186b499bec9a1c80510b4c`) are published and verified on `origin/main`.
+- **Working Tree State:** Day 5 normalization implementation (`processing/`, `ingestion/base.py`, `ingestion/config.py`, `tests/processing/`, `tests/integration/`, and documentation updates) is uncommitted locally pending owner review.
 
 ---
 
@@ -103,11 +103,23 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | Day 4 Task | Status | Notes / Evidence |
 |---|---|---|
 | Base contracts, config & exceptions (`ingestion/`) | Completed & Tested | Implemented `BaseConnector`, `RawSourceRecord`, `ExtractionResult`, `PROVENANCE_MAP`, `IngestionSettings` (`SecretStr`), and typed exception hierarchy |
-| GitHub REST API connector (`ingestion/github/`) | Completed & Offline Tested | Bounded pagination, optional `GITHUB_TOKEN` auth, rate-limit exhaustion stop, timeout/HTTP error handling, no token in logs (`7` tests passing) |
+| GitHub REST API connector (`ingestion/github/`) | Completed & Offline Tested | Bounded pagination, same-origin HTTPS pagination validation, optional `GITHUB_TOKEN`, rate-limit exhaustion stop (`12` tests passing) |
 | ActivityWatch connector (`ingestion/activitywatch/`) | Completed & Offline Tested | Bucket discovery, privacy sanitization (strips `title`/`file`), graceful unavailable handling (`4` tests passing; live local service not installed) |
 | Simulation fixture loaders (`ingestion/fixtures/` + `data/fixtures/`) | Completed & Offline Tested | Deterministic JSON/NDJSON loaders + sample fixtures for `ide_sim`, `slack_sim`, `cicd_sim` enforcing `is_simulated=True` (`8` tests passing) |
-| Offline Pytest & dependency check | Completed | `pytest tests/ingestion -v`: `19 passed in 25.70s`; `pip check`: `No broken requirements found.` |
-| Day 5 normalization handoff | Documented | Connectors return `ExtractionResult` / `RawSourceRecord` preserving raw payloads & `bucket_id` without premature `UnifiedEvent` normalization |
+| Day 4 commit & GitHub push | Completed | Commit `eee931e5edcaa0ccf9186b499bec9a1c80510b4c` (`feat: implement Day 4 source ingestion connectors`) published on `origin/main` (`24` ingestion tests passing) |
+
+---
+
+## 5e. Day 5 Progress (18 December 2026)
+
+| Day 5 Task | Status | Notes / Evidence |
+|---|---|---|
+| Task 1: Repository & schema audit | Completed | Verified Day 4 connector outputs against `DATA_DICTIONARY.md` and resolved open mapping decisions |
+| Task 2: Timestamp & source mapping foundation | Completed & Tested | Implemented `processing/timestamps.py` (UTC microseconds, naive rejected) & `processing/source_mapping.py` (explicit AW aliases, `author.login` only, unknown GH -> `other`) |
+| Task 3: Deterministic event IDs & HMAC pseudonymization | Completed & Tested | Implemented `processing/identity.py` (native IDs + 64-hex SHA-256 fallback with pseudonymous `developer_id` only; 32+ char `PSEUDONYM_HMAC_KEY`) |
+| Task 4: `UnifiedEvent` Pydantic model & provenance | Completed & Tested | Implemented `processing/models.py` (frozen 12-field model, immutable `PROVENANCE_MATRIX`, deep-frozen `metadata`, overflow-safe duration) |
+| Task 5: Batch normalization & quarantine | Completed & Tested | Implemented `processing/normalizer.py` (6-source `normalize_batch`, immutable `BatchNormalizationResult`, `RawSourceRecord.model_validate` revalidation, sanitized `QuarantineRecord`) |
+| Task 6: Integrated testing & documentation | Implemented (Pending Approval) | Added `tests/integration/test_processing_pipeline.py` & review fixes; full offline suite `150 passed` (run-specific duration), clean `pip check` & `git diff --check` |
 
 ---
 
@@ -134,18 +146,18 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 - [x] Isolated Python `3.12.15` `.venv` created with 9 core dependencies and passing `pip check` (Day 3 Task 3).
 - [x] Node.js `v24.14.1`, npm `11.11.0`, Git `2.52.0`, Docker Desktop `4.42.1` / Engine `28.2.2` / Compose `v2.37.1`, and WSL2 `2.5.10.0` verified (Day 3 Tasks 4–6; container execution **NOT YET TESTED**).
 - [x] Day 3 environment setup committed and published to GitHub `origin/main` (`811fe70f19dd9ccb5f4cb46f87357ccf6919bdea`).
-- [x] Day 4 source connector foundation implemented (`ingestion/`, `data/fixtures/`, `tests/ingestion/`) with `19/19` offline Pytest tests passing and clean `pip check`.
+- [x] Day 4 source connector foundation implemented, committed, and published to GitHub `origin/main` (`eee931e5edcaa0ccf9186b499bec9a1c80510b4c`, `24/24` offline ingestion tests passing).
+- [x] Day 5 unified event normalization, HMAC-SHA-256 pseudonymization, immutable `UnifiedEvent` validation, batch quarantine, and end-to-end integration tests implemented (`processing/`, `tests/processing/`, `tests/integration/`) with `150/150` offline Pytest tests passing and clean `pip check` (pending final Architect/Owner approval).
 
 ---
 
 ## 7. Pending Activities
 
-### Immediate / Day 4–5
-- [ ] Review and commit/push Day 4 source connectors (`ingestion/`, `data/fixtures/`, `tests/ingestion/`, `docs/PROJECT_STATUS.md`) upon Project Owner approval.
-- [ ] Day 5: Implement unified event normalization, UTC timestamp standardization, deterministic `event_id` (64-hex SHA-256 fallback & bucket namespaces), HMAC-SHA-256 pseudonymization, and schema validation (`DATA_DICTIONARY.md`).
+### Immediate / Day 5–6
+- [ ] Review and commit/push Day 5 normalization pipeline (`processing/`, `ingestion/base.py`, `ingestion/config.py`, `tests/processing/`, `tests/integration/`, `README.md`, `docs/`) upon Project Owner approval.
+- [ ] Day 6: Configure Apache Airflow in Docker (`airflow/`), create initial DAG integrating extraction & normalization, and perform first container execution test.
 
 ### Week 1–4 Implementation (Remaining)
-- [ ] Day 5: Implement unified event normalization and strict schema validation.
 - [ ] Day 6: Configure Apache Airflow in Docker and initial DAG (`airflow/`), including first container execution test.
 - [ ] Day 7: Scaffold React + Tremor frontend (`frontend/`).
 - [ ] Days 8–14: Deploy ClickHouse (`database/`), implement Polars transformations (`processing/`), load pipeline, baseline KPIs, and initial dashboard.
@@ -183,6 +195,6 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 
 ## 10. Overall Project Completion Status
 
-- **Codebase Status:** Day 4 `ingestion/` source connectors, `data/fixtures/` simulation fixtures, and `tests/ingestion/` offline Pytest suite (`19 passed`) are implemented locally. Processing, Airflow DAGs, ClickHouse schemas, FastAPI, and React are not yet implemented.
-- **Git Status:** `origin/main` is published at `811fe70f19dd9ccb5f4cb46f87357ccf6919bdea` (`chore: finalize Day 3 development environment setup`). Local workspace has uncommitted Day 4 implementation files awaiting owner review.
-- **Next Authorized Step:** Await Project Owner review and approval of Day 4 deliverables before committing or starting Day 5 unified event normalization.
+- **Codebase Status:** Day 4 `ingestion/` connectors (`24` tests), Day 5 `processing/` normalization & quarantine (`121` unit tests), and `tests/integration/` end-to-end pipeline tests (`5` tests) are implemented and passing offline (`150/150` total; run-specific duration). Airflow DAGs, ClickHouse schemas, Polars analytical transformations, FastAPI, and React are not yet implemented.
+- **Git Status:** `origin/main` is published at `eee931e5edcaa0ccf9186b499bec9a1c80510b4c` (`feat: implement Day 4 source ingestion connectors`). Local workspace has uncommitted Day 5 implementation and documentation updates awaiting owner review.
+- **Next Authorized Step:** Await Project Owner / Project Architect review of Day 5 deliverables before committing or starting Day 6 (Apache Airflow).

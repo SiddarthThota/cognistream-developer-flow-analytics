@@ -8,12 +8,20 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-SourceName = Literal["github_api", "activitywatch", "ide_sim", "slack_sim", "cicd_sim"]
-ProvenanceType = Literal["real_api", "real_local", "simulated_fixture"]
+SourceName = Literal[
+    "github_api",
+    "activitywatch",
+    "gh_archive",
+    "ide_sim",
+    "slack_sim",
+    "cicd_sim",
+]
+ProvenanceType = Literal["real_api", "real_local", "real_historical", "simulated_fixture"]
 
 PROVENANCE_MAP: dict[SourceName, tuple[ProvenanceType, bool]] = {
     "github_api": ("real_api", False),
     "activitywatch": ("real_local", False),
+    "gh_archive": ("real_historical", False),
     "ide_sim": ("simulated_fixture", True),
     "slack_sim": ("simulated_fixture", True),
     "cicd_sim": ("simulated_fixture", True),

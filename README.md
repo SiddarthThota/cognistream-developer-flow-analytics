@@ -60,17 +60,16 @@ This architecture represents the planned system design and will be refined durin
 
 ## 6. Data Sources
 
-The initial data-source strategy includes:
+CogniStream supports six source contracts with explicit real-versus-simulated provenance (`provenance_type` and `is_simulated`):
 
-- ActivityWatch – IDE and application activity.
-- GitHub REST API – Repository activity.
-- GH Archive – Historical public GitHub events.
-- Simulated Slack events – Notification interruptions.
-- Simulated CI/CD events – Build and deployment notifications.
+1. `github_api` (`real_api`, `is_simulated=False`) – Real GitHub REST API source.
+2. `activitywatch` (`real_local`, `is_simulated=False`) – Real local ActivityWatch source, when installed and running.
+3. `gh_archive` (`real_historical`, `is_simulated=False`) – Historical public GitHub event source.
+4. `ide_sim` (`simulated_fixture`, `is_simulated=True`) – Simulated IDE fixture source and fallback when ActivityWatch is unavailable.
+5. `slack_sim` (`simulated_fixture`, `is_simulated=True`) – Simulated Slack interruption fixtures.
+6. `cicd_sim` (`simulated_fixture`, `is_simulated=True`) – Simulated CI/CD interruption fixtures.
 
-Source availability and integration feasibility will be validated before implementation.
-
-Simulated events will be clearly distinguished from genuinely collected data.
+The six-source ingestion and normalization foundation has been implemented and tested offline using mocked transports and deterministic fixtures; live ActivityWatch collection has not yet been tested because ActivityWatch is not installed locally. Simulated events remain visibly distinguished from real sources through `provenance_type` and `is_simulated`.
 
 ## 7. Core Analytical Modules
 
@@ -116,20 +115,42 @@ cognistream-developer-flow-analytics/
 
 Directories and modules will be created as their implementation requirements become clear.
 
-## 10. Project Status
+## 10. Project Status & Current Capabilities
 
-**Current Phase:** Initial Project Setup – Day 1
+**Current Phase:** Week 1 – Foundation and Ingestion (Day 5 Implemented & Offline-Tested; Pending Final Architect/Owner Approval; Day 6 Airflow Next)
 
-- [x] GitHub repository created.
-- [x] Local repository cloned.
-- [x] Git remote configured and verified.
-- [ ] Project documentation.
-- [ ] Requirements finalization.
-- [ ] Data-source validation.
-- [ ] Development environment validation.
-- [ ] Pipeline implementation.
-- [ ] Dashboard development.
-- [ ] Testing and final deployment.
+### Implemented & Offline-Tested (Days 1–5)
+- **Six Supported Data Sources:**
+  - `github_api` (`real_api`, `is_simulated=False`): GitHub REST API repository/user events, commits, and pull requests.
+  - `activitywatch` (`real_local`, `is_simulated=False`): Local ActivityWatch REST API source for IDE/window/AFK activity when installed and running locally.
+  - `gh_archive` (`real_historical`, `is_simulated=False`): Historical public GitHub event contract support.
+  - `ide_sim` (`simulated_fixture`, `is_simulated=True`): Simulated IDE activity fixture source and fallback when local ActivityWatch is unavailable.
+  - `slack_sim` (`simulated_fixture`, `is_simulated=True`): Simulated Slack notification/interruption fixtures.
+  - `cicd_sim` (`simulated_fixture`, `is_simulated=True`): Simulated CI/CD build/pipeline interruption fixtures.
+- **Ingestion Connectors (`ingestion/`):** Modular Python extraction foundation for `github_api`, `activitywatch` (with window-title/file-path sanitization), and deterministic JSON/NDJSON simulation fixtures (`ide_sim`, `slack_sim`, `cicd_sim`).
+- **Event Normalization & Quarantine (`processing/`):** Strict UTC microsecond timestamp normalization, source-specific mapping, keyed HMAC-SHA-256 developer pseudonymization, deterministic event IDs (native IDs + 64-char SHA-256 fallback), deeply immutable 12-field `UnifiedEvent` Pydantic validation, provenance matrix enforcement, and privacy-safe `QuarantineRecord` batch isolation.
+- **Real vs. Simulated Provenance:** Every normalized event enforces an explicit 1:1 `(source, provenance_type, is_simulated)` contract so simulated sources remain visibly distinguishable from real sources.
+
+### Current Limitations & Deferred Components
+- Apache Airflow DAGs (`airflow/`), ClickHouse schemas/loading (`database/`), Polars analytical transformations, FastAPI endpoints (`backend/`), and the React + Tremor dashboard (`frontend/`) are **not yet implemented** (planned for Days 6–28).
+- All ingestion and normalization tests run offline against mocked HTTP transports and deterministic fixtures; live ActivityWatch collection has **not** been tested because ActivityWatch is not installed locally (`ide_sim` serves as fallback).
+
+### Running Tests
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pip check
+```
+
+### Progress Checklist
+- [x] GitHub repository created and remote configured.
+- [x] Project documentation & architecture (`docs/`).
+- [x] Requirements & unified event data dictionary (`docs/REQUIREMENTS.md`, `docs/DATA_DICTIONARY.md`).
+- [x] Development environment validated (`.gitignore`, `.env.example`, Python `3.12.15` `.venv`).
+- [x] Source connectors (`ingestion/`) and event normalization (`processing/`).
+- [ ] Apache Airflow orchestration (`airflow/` – Planned Day 6).
+- [ ] ClickHouse storage & Polars analytics (`database/`, `processing/` – Planned Week 2–3).
+- [ ] FastAPI backend & React/Tremor dashboard (`backend/`, `frontend/` – Planned Week 1/4).
+- [ ] Final testing and deployment.
 
 ## 11. Project Deliverables
 

@@ -33,15 +33,31 @@ class IngestionSettings(BaseSettings):
     activitywatch_url: str = Field(default="http://localhost:5600")
     activitywatch_timeout_seconds: float = Field(default=3.0, gt=0.0)
 
+    # Privacy & pseudonymization (requires a randomly generated high-entropy secret >= 32 chars)
+    pseudonym_hmac_key: SecretStr | None = Field(default=None)
+
     # Simulation fixture root directory
     fixtures_dir: Path = Field(default=Path("data/fixtures"))
 
-    @field_validator("github_token", mode="before")
+    @field_validator("github_token", "pseudonym_hmac_key", mode="before")
     @classmethod
     def _empty_or_placeholder_token_is_none(cls, value: object) -> object:
         """Treat blank strings or `.env.example` placeholder text as no token."""
-        if isinstance(value, str):
-            stripped = value.strip()
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if isinstance(raw, str):
+            stripped = raw.strip()
             if not stripped or stripped.startswith("replace_with_"):
                 return None
+        return value
+
+    @field_validator("pseudonym_hmac_key", mode="after")
+    @classmethod
+    def _validate_hmac_key_length(cls, value: SecretStr | None) -> SecretStr | None:
+        """Reject configured non-placeholder HMAC secrets shorter than 32 characters."""
+        if value is None:
+            return None
+        if len(value.get_secret_value().strip()) < 32:
+            raise ValueError(
+                "PSEUDONYM_HMAC_KEY must be a high-entropy secret of at least 32 characters."
+            )
         return value
