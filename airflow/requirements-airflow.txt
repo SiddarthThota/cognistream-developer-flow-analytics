@@ -1,0 +1,8 @@
+# Runtime dependencies required inside Airflow task execution
+# Pinned to match CogniStream runtime dependencies and Airflow 3.4.1 constraints
+polars==2.2.0
+httpx==0.28.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+clickhouse-connect==1.14.0
