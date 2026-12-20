@@ -22,6 +22,7 @@ x-airflow-common: &airflow-common
     - cognistream-airflow-logs:/opt/airflow/logs
     - ../ingestion:/opt/airflow/cognistream/ingestion:ro
     - ../processing:/opt/airflow/cognistream/processing:ro
+    - ../database:/opt/airflow/cognistream/database:ro
     - ../data/fixtures:/opt/airflow/cognistream/data/fixtures:ro
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
@@ -97,6 +98,11 @@ services:
       PSEUDONYM_HMAC_KEY: ${PSEUDONYM_HMAC_KEY:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       ACTIVITYWATCH_URL: ${ACTIVITYWATCH_CONTAINER_URL:-http://host.docker.internal:5600}
+      CLICKHOUSE_HOST: ${CLICKHOUSE_CONTAINER_HOST:-host.docker.internal}
+      CLICKHOUSE_PORT: ${CLICKHOUSE_HTTP_PORT:-8123}
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-cognistream}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?CLICKHOUSE_PASSWORD must be set in .env}
     healthcheck:
       test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname \"$${HOSTNAME}\""]
       interval: 30s

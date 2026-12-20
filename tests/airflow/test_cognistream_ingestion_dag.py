@@ -13,6 +13,8 @@ from typing import Any
 import pytest
 from pydantic import SecretStr
 
+from database.client import ClickHouseClient, ClickHouseConnectionError
+from database.config import ClickHouseSettings
 from ingestion.base import ExtractionResult, RawSourceRecord
 from ingestion.config import IngestionSettings
 from ingestion.exceptions import (
@@ -544,3 +546,179 @@ def test_exception_retry_classification() -> None:
     ) is False
     # Unclassified base IngestionError fails closed (non-retryable)
     assert dag_mod.is_retryable_extraction_error(IngestionError("unclassified")) is False
+
+
+def test_persist_to_clickhouse_succeeds_with_safe_xcom_and_no_secret_leaks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    dag_mod = _load_dag_module()
+    settings = _make_settings(tmp_path)
+    staging_root = tmp_path / "staging"
+    ch_password = "synthetic-dag-clickhouse-password-only"
+
+    inserted_batches: list[dict[str, Any]] = []
+
+    class _StubRawClient:
+        def insert(self, table: str, data: list[tuple[Any, ...]], *, column_names: list[str]) -> None:
+            inserted_batches.append({"table": table, "data": data, "column_names": column_names})
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("database.client.clickhouse_connect.get_client", lambda **kwargs: _StubRawClient())
+    ch_settings = ClickHouseSettings(_env_file=None, password=ch_password)
+    ch_client = ClickHouseClient(settings=ch_settings)
+
+    with caplog.at_level(logging.INFO):
+        cfg = dag_mod.validate_execution_config(
+            run_id="ch_persist_001",
+            sources=["ide_sim", "slack_sim", "cicd_sim"],
+            settings=settings,
+            staging_root=staging_root,
+        )
+        extracted = dag_mod.extract_configured_sources(
+            cfg, settings=settings, staging_root=staging_root
+        )
+        normalized = dag_mod.normalize_staged_records(
+            extracted, settings=settings, staging_root=staging_root
+        )
+        validated = dag_mod.validate_normalized_output(
+            normalized, staging_root=staging_root
+        )
+        persisted = dag_mod.persist_staged_events_to_clickhouse(
+            normalized,
+            validated,
+            client=ch_client,
+            staging_root=staging_root,
+        )
+        summary = dag_mod.build_execution_summary(
+            config_summary=cfg,
+            extraction_summary=extracted,
+            normalization_summary=normalized,
+            validation_summary=validated,
+            persistence_summary=persisted,
+        )
+
+    assert persisted["status"] == "persisted"
+    assert persisted["table"] == "cognistream.raw_events"
+    assert persisted["submitted_count"] == 5
+    assert persisted["unique_count"] == 5
+    assert persisted["duplicate_count"] == 0
+    assert persisted["inserted_count"] == 5
+    assert persisted["permanent_storage_persisted"] is True
+    assert len(inserted_batches) == 1
+    assert len(inserted_batches[0]["data"]) == 5
+
+    assert summary["permanent_storage_persisted"] is True
+    assert summary["staging_only"] is False
+    assert summary["clickhouse_table"] == "cognistream.raw_events"
+    assert summary["clickhouse_inserted_count"] == 5
+
+    for payload in (persisted, summary):
+        serialized = json.dumps(payload)
+        assert ch_password not in serialized
+        assert TEST_HMAC_KEY not in serialized
+        assert "dev_001" not in serialized
+        for forbidden_key in ("records", "events", "payload"):
+            assert forbidden_key not in payload
+
+    assert ch_password not in caplog.text
+    assert TEST_HMAC_KEY not in caplog.text
+    assert "dev_001" not in caplog.text
+
+
+def test_persist_to_clickhouse_empty_batch_skips_db_connection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dag_mod = _load_dag_module()
+    run_id = "ch_empty_001"
+    run_dir = tmp_path / "staging" / run_id
+    norm_file = run_dir / "normalized_events.jsonl"
+    dag_mod._atomic_write_jsonl(norm_file, [])
+
+    connect_called = False
+
+    def _fail_connect(**kwargs: Any) -> Any:
+        nonlocal connect_called
+        connect_called = True
+        raise AssertionError("ClickHouse should not connect on empty batch")
+
+    monkeypatch.setattr("database.client.clickhouse_connect.get_client", _fail_connect)
+
+    persisted = dag_mod.persist_staged_events_to_clickhouse(
+        {"run_id": run_id, "normalized_staging_file": str(norm_file)},
+        {"run_id": run_id},
+        staging_root=tmp_path / "staging",
+    )
+
+    assert connect_called is False
+    assert persisted["status"] == "skipped_empty"
+    assert persisted["inserted_count"] == 0
+    assert persisted["permanent_storage_persisted"] is False
+
+
+def test_persist_to_clickhouse_failure_is_sanitized_and_no_auto_retry_configured(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import ast
+
+    dag_mod = _load_dag_module()
+    settings = _make_settings(tmp_path)
+    staging_root = tmp_path / "staging"
+    ch_password = "synthetic-dag-clickhouse-password-only"
+
+    class _FailingRawClient:
+        def insert(self, table: str, data: list[tuple[Any, ...]], *, column_names: list[str]) -> None:
+            raise TimeoutError(f"ambiguous write timeout pwd={ch_password}")
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("database.client.clickhouse_connect.get_client", lambda **kwargs: _FailingRawClient())
+    ch_client = ClickHouseClient(
+        settings=ClickHouseSettings(_env_file=None, password=ch_password)
+    )
+
+    cfg = dag_mod.validate_execution_config(
+        run_id="ch_fail_001",
+        sources=["cicd_sim"],
+        settings=settings,
+        staging_root=staging_root,
+    )
+    extracted = dag_mod.extract_configured_sources(
+        cfg, settings=settings, staging_root=staging_root
+    )
+    normalized = dag_mod.normalize_staged_records(
+        extracted, settings=settings, staging_root=staging_root
+    )
+    validated = dag_mod.validate_normalized_output(
+        normalized, staging_root=staging_root
+    )
+
+    with caplog.at_level(logging.WARNING):
+        with pytest.raises(ClickHouseConnectionError) as exc_info:
+            dag_mod.persist_staged_events_to_clickhouse(
+                normalized,
+                validated,
+                client=ch_client,
+                staging_root=staging_root,
+            )
+
+    assert ch_password not in str(exc_info.value)
+    assert ch_password not in caplog.text
+    assert "not retrying ambiguous write" in caplog.text
+
+    # Verify persist_to_clickhouse task decorator explicitly sets retries=0 and order in DAG source
+    source_text = DAG_FILE.read_text(encoding="utf-8")
+    tree = ast.parse(source_text)
+    persist_task_retries = None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == "persist_to_clickhouse_task":
+            for dec in node.decorator_list:
+                if isinstance(dec, ast.Call):
+                    for kw in dec.keywords:
+                        if kw.arg == "retries" and isinstance(kw.value, ast.Constant):
+                            persist_task_retries = kw.value.value
+    assert persist_task_retries == 0
+    assert "persisted = persist_to_clickhouse_task(normalized, validated)" in source_text
+    assert "summarize_run_task(cfg, extracted, normalized, validated, persisted)" in source_text

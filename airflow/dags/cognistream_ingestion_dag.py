@@ -25,6 +25,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 
+from database.client import ClickHouseClient, ClickHouseClientError
+from database.config import ClickHouseSettings
+from database.writer import RAW_EVENTS_TABLE, insert_events
 from ingestion.activitywatch.connector import ActivityWatchConnector
 from ingestion.base import PROVENANCE_MAP, ExtractionResult, RawSourceRecord
 from ingestion.config import IngestionSettings
@@ -676,14 +679,122 @@ def validate_normalized_output(
     return validation_summary
 
 
+def persist_staged_events_to_clickhouse(
+    normalization_summary: dict[str, Any],
+    validation_summary: dict[str, Any],
+    *,
+    settings: ClickHouseSettings | None = None,
+    client: ClickHouseClient | None = None,
+    staging_root: Path | str | None = None,
+) -> dict[str, Any]:
+    """Persist validated normalized events from local JSONL staging into ClickHouse.
+
+    Empty batches return without opening a database connection. Failures are not
+    retried automatically because an ambiguous HTTP insert failure may have already
+    been committed by ClickHouse; ReplacingMergeTree deduplicates asynchronously
+    on the complete sorting key `(developer_id, timestamp, event_id)`.
+    """
+    run_id = _sanitize_run_id(str(normalization_summary["run_id"]))
+    if str(validation_summary.get("run_id")) != run_id:
+        raise DagValidationError("Validation summary run_id does not match normalization summary.")
+
+    normalized_file = _validate_staging_file(
+        normalization_summary["normalized_staging_file"],
+        run_id=run_id,
+        expected_filename=_NORMALIZED_FILE_NAME,
+        staging_root=staging_root,
+    )
+    raw_normalized = _read_jsonl(normalized_file)
+    events = [UnifiedEvent.model_validate(item) for item in raw_normalized]
+
+    if not events:
+        logger.info(
+            "Skipped ClickHouse insert for empty batch run_id=%s table=%s",
+            run_id,
+            RAW_EVENTS_TABLE,
+        )
+        return {
+            "run_id": run_id,
+            "status": "skipped_empty",
+            "table": RAW_EVENTS_TABLE,
+            "submitted_count": 0,
+            "unique_count": 0,
+            "duplicate_count": 0,
+            "inserted_count": 0,
+            "permanent_storage_persisted": False,
+        }
+
+    if client is not None:
+        ch_client = client
+    else:
+        active_settings = settings if settings is not None else ClickHouseSettings()
+        ch_client = ClickHouseClient(settings=active_settings)
+
+    try:
+        with ch_client:
+            result = insert_events(events, client=ch_client)
+    except ClickHouseClientError as exc:
+        logger.warning(
+            "ClickHouse persistence failed run_id=%s table=%s error_type=%s; "
+            "not retrying ambiguous write",
+            run_id,
+            RAW_EVENTS_TABLE,
+            type(exc).__name__,
+        )
+        raise
+
+    summary: dict[str, Any] = {
+        "run_id": run_id,
+        "status": "persisted",
+        "table": result.table,
+        "submitted_count": result.submitted_count,
+        "unique_count": result.unique_count,
+        "duplicate_count": result.duplicate_count,
+        "inserted_count": result.inserted_count,
+        "permanent_storage_persisted": True,
+    }
+    logger.info(
+        "Persisted batch run_id=%s table=%s submitted=%d unique=%d duplicates=%d inserted=%d",
+        run_id,
+        summary["table"],
+        summary["submitted_count"],
+        summary["unique_count"],
+        summary["duplicate_count"],
+        summary["inserted_count"],
+    )
+    return summary
+
+
 def build_execution_summary(
     *,
     config_summary: dict[str, Any],
     extraction_summary: dict[str, Any],
     normalization_summary: dict[str, Any],
     validation_summary: dict[str, Any],
+    persistence_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble the final secret-free, metadata-only execution summary."""
+    persisted = bool(
+        persistence_summary is not None
+        and persistence_summary.get("permanent_storage_persisted") is True
+    )
+    ch_inserted_count = (
+        int(persistence_summary["inserted_count"])
+        if persistence_summary is not None
+        else 0
+    )
+    ch_table = (
+        str(persistence_summary["table"])
+        if persistence_summary is not None and persistence_summary.get("table")
+        else RAW_EVENTS_TABLE
+    )
+    storage_note = (
+        f"Submitted {ch_inserted_count} unique row(s) to {ch_table} "
+        "(ReplacingMergeTree merges asynchronously on (developer_id, timestamp, event_id); "
+        "staging JSONL retained for traceability)."
+        if persisted
+        else "Events are staged locally as run-scoped JSONL only; no rows were persisted to ClickHouse."
+    )
     summary: dict[str, Any] = {
         "dag_id": DAG_ID,
         "run_id": str(config_summary["run_id"]),
@@ -706,12 +817,11 @@ def build_execution_summary(
         "category_counts": dict(validation_summary["category_counts"]),
         "provenance_counts": dict(validation_summary["provenance_counts"]),
         "quarantine_by_category": dict(normalization_summary["quarantine_by_category"]),
-        "staging_only": True,
-        "permanent_storage_persisted": False,
-        "storage_note": (
-            "Events are staged locally as run-scoped JSONL only. "
-            "ClickHouse analytical persistence is planned for a later milestone."
-        ),
+        "staging_only": not persisted,
+        "permanent_storage_persisted": persisted,
+        "clickhouse_table": ch_table if persisted else None,
+        "clickhouse_inserted_count": ch_inserted_count,
+        "storage_note": storage_note,
     }
     logger.info(
         "Completed %s run_id=%s status=%s raw=%d normalized=%d quarantined=%d real=%d simulated=%d",
@@ -846,24 +956,41 @@ else:
                 _raise_non_retryable(exc)
                 raise  # pragma: no cover
 
+        @task(task_id="persist_to_clickhouse", retries=0)
+        def persist_to_clickhouse_task(
+            normalization_summary: dict[str, Any],
+            validation_summary: dict[str, Any],
+        ) -> dict[str, Any]:
+            try:
+                return persist_staged_events_to_clickhouse(
+                    normalization_summary,
+                    validation_summary,
+                )
+            except (ClickHouseClientError, DagValidationError, ValueError) as exc:
+                _raise_non_retryable(exc)
+                raise  # pragma: no cover
+
         @task(task_id="summarize_run", retries=0)
         def summarize_run_task(
             config_summary: dict[str, Any],
             extraction_summary: dict[str, Any],
             normalization_summary: dict[str, Any],
             validation_summary: dict[str, Any],
+            persistence_summary: dict[str, Any],
         ) -> dict[str, Any]:
             return build_execution_summary(
                 config_summary=config_summary,
                 extraction_summary=extraction_summary,
                 normalization_summary=normalization_summary,
                 validation_summary=validation_summary,
+                persistence_summary=persistence_summary,
             )
 
         cfg = validate_config_task()
         extracted = extract_sources_task(cfg)
         normalized = normalize_records_task(extracted)
         validated = validate_output_task(normalized)
-        summarize_run_task(cfg, extracted, normalized, validated)
+        persisted = persist_to_clickhouse_task(normalized, validated)
+        summarize_run_task(cfg, extracted, normalized, validated, persisted)
 
     cognistream_initial_ingestion_dag = cognistream_initial_ingestion()

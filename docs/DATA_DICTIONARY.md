@@ -105,7 +105,7 @@ Source-specific attributes (e.g., `commit_count`, `interruption_severity`, `pipe
 | `provenance_type` | `Literal[...]` | `pl.Utf8` | `LowCardinality(String)` | Cross-validate with `is_simulated` |
 | `event_type` | `str` | `pl.Utf8` | `LowCardinality(String)` | Normalized snake_case |
 | `timestamp` | `datetime` (tz=UTC) | `pl.Datetime("us", "UTC")` | `DateTime64(6, 'UTC')` | Ensure Polars & ClickHouse both preserve UTC microsecond precision |
-| `developer_id` | `str` | `pl.Utf8` | `LowCardinality(String)` | Pseudonymous ID (`dev_001` or `dev_<hmac12>`) |
+| `developer_id` | `str` | `pl.Utf8` | `String` | Pseudonymous ID (64-hex HMAC-SHA-256); `String` avoids low-cardinality dictionary limits |
 | `application` | `Optional[str]` | `pl.Utf8` (nullable) | `Nullable(String)` | Preserve `null` |
 | `activity_category` | `Literal[...]` | `pl.Utf8` | `LowCardinality(String)` | Used in context-switching transitions |
 | `repository` | `Optional[str]` | `pl.Utf8` (nullable) | `Nullable(String)` | Preserve `null` |
