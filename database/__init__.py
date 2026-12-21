@@ -7,6 +7,14 @@ from database.client import (
     ClickHouseHealthStatus,
 )
 from database.config import ClickHouseSettings
+from database.reader import (
+    DEFAULT_READ_LIMIT,
+    MAX_READ_LIMIT,
+    ClickHouseReadError,
+    RawEventPage,
+    fetch_raw_events,
+    iter_raw_event_pages,
+)
 from database.writer import (
     RAW_EVENTS_COLUMNS,
     RAW_EVENTS_TABLE,
@@ -24,12 +32,18 @@ __all__ = [
     "ClickHouseClientError",
     "ClickHouseConnectionError",
     "ClickHouseHealthStatus",
+    "ClickHouseReadError",
     "ClickHouseSettings",
+    "DEFAULT_READ_LIMIT",
     "DuplicateEventConflictError",
     "EventSerializationError",
+    "MAX_READ_LIMIT",
     "RAW_EVENTS_COLUMNS",
     "RAW_EVENTS_TABLE",
+    "RawEventPage",
+    "fetch_raw_events",
     "insert_events",
+    "iter_raw_event_pages",
     "prepare_event_rows",
     "serialize_event",
 ]
