@@ -1,14 +1,14 @@
 # CogniStream – Project Status
 
-**Last Updated:** 18 December 2026 (Day 5)
+**Last Updated:** 22 December 2026 (Day 9 – Completed Locally, Pending Git Publication)
 
-**Current Phase:** Week 1 – Foundation and Ingestion (Day 5: Unified Event Normalization & Quarantine — Pending Final Architect/Owner Approval)
+**Current Phase:** Week 2 – Data Engineering and Base Metrics (Day 9: Completed – Tasks 1, 2 and 3 Reviewed and Approved)
 
-**Overall Completion:** Days 1–4 Published (`origin/main` at `eee931e`); Day 5 Event Normalization & Integration Tests Passing (`150/150` offline Pytest passing, ~16% / 5 of 32 days active)
+**Overall Completion:** Days 1–8 Published (`origin/main` at `361b4622b1db2e2c600015a8307fb75fa8d077d5`); Day 9 Completed Locally (not yet published; `256/256` offline Pytest reported passing, 9 of 32 calendar days active)
 
 ---
 
-## 1. Project Identity
+## 1. Project Identity & Overview
 
 | Attribute | Value |
 |---|---|
@@ -16,185 +16,162 @@
 | **Organization** | Infotact Solutions |
 | **Domain** | Data Analytics & Engineering |
 | **Assignment Number** | ITS/DA/2679 |
-| **Start Date** | 14 December 2026 |
-| **Target Deadline** | 14 January 2027 |
+| **Project Duration** | 14 December 2026 – 14 January 2027 (32 calendar days) |
 | **Repository** | `https://github.com/SiddarthThota/cognistream-developer-flow-analytics` |
 | **Active Branch** | `main` |
+| **Latest Published Commit** | `361b4622b1db2e2c600015a8307fb75fa8d077d5` (`feat: implement ClickHouse reader and Polars processing pipeline`) |
 | **Development Type** | Individual Project |
 
----
+### Project Objective
 
-## 2. Project Objective
+CogniStream analyzes observable developer activity event data (GitHub, IDE/ActivityWatch, simulated Slack notifications, and simulated CI/CD events) to provide analytical insights into developer activity patterns, uninterrupted flow-state proxy sessions, context-switching frequency, interruption sources, and post-interruption recovery intervals.
 
-CogniStream analyzes observable developer activity event data (GitHub, IDE/ActivityWatch, Slack notifications, and CI/CD events) to provide analytical insights into developer activity patterns, uninterrupted flow sessions, context-switching frequency, interruption sources, and post-interruption recovery intervals.
-
-> **Scope Boundary:** CogniStream analyzes observable event patterns and flow-state proxy metrics only; it does not measure or diagnose psychological cognitive load.
+> **Scope Boundary:** CogniStream analyzes observable event patterns and flow-state proxy metrics only; it does **not** directly measure or diagnose psychological cognitive load.
 
 ---
 
-## 3. Official Technology Stack
+## 2. Official Technology Stack & Current Status
 
 | Layer | Technology | Current Status |
 |---|---|---|
-| **Orchestration** | Apache Airflow | Excluded from Windows `.venv`; planned for Docker (Day 6) |
-| **Transformation** | Python + Polars | `.venv` Python `3.12.15` + `polars 2.2.0` installed; Day 4 `ingestion/` & Day 5 `processing/` normalization/quarantine implemented; Polars analytical transformations planned for Day 10+ |
-| **Analytical Database** | ClickHouse | Not yet deployed (Planned: Days 8–9); `clickhouse-connect 1.14.0` installed in `.venv` |
-| **Backend API** | FastAPI | Not yet initialized (Planned: Days 22–23); `fastapi 0.168.1` & `uvicorn 0.58.0` installed in `.venv` |
-| **Frontend & Charts** | React + Tremor | Not yet scaffolded (Planned: Day 7); Node.js `v24.14.1` & npm `11.11.0` verified |
-| **Testing & Containers** | Pytest, React testing tools, Docker Desktop | `pytest 9.2.0` installed in `.venv`; Docker Desktop `4.42.1` / Engine `28.2.2` / WSL2 `2.5.10.0` verified running (container execution **NOT YET TESTED**) |
+| **Orchestration** | Apache Airflow `3.4.1` + PostgreSQL `16` | Deployed in Docker (`airflow/`, `cognistream-airflow` Compose project, `LocalExecutor`); simulated-only end-to-end DAG validated; stack currently stopped cleanly with named volumes preserved |
+| **Ingestion** | Python `3.12` + `httpx` | Day 4 connectors (`ingestion/`) implemented and offline-tested for `github_api`, `activitywatch`, and fixture loaders (`ide_sim`, `slack_sim`, `cicd_sim`); live GitHub/ActivityWatch ingestion inside Airflow not yet executed |
+| **Normalization & Polars Processing** | Python `3.12.15` + Pydantic v2 + Polars `2.2.0` | Day 5 normalization/quarantine (`processing/`), Day 8 Polars loader (`processing/polars_loader.py`), and ClickHouse-to-Polars pipeline (`processing/clickhouse_pipeline.py`) implemented and verified; Day 10 Polars cleaning/transformation orchestration and Week 3 analytics (`FR-008`–`FR-012`) not yet implemented |
+| **Analytical Database** | ClickHouse `26.8.70.13` (`clickhouse/clickhouse-server:26.8-alpine`) | Deployed in Docker (`database/`, `cognistream-clickhouse` Compose project, running & healthy); `cognistream.raw_events` schema created; `ClickHouseSettings`, `ClickHouseClient`, `insert_events()`, and `fetch_raw_events()` / `iter_raw_event_pages()` implemented and verified; `8` logical / `8` physical synthetic rows preserved |
+| **Backend API** | FastAPI | Not yet implemented (Planned: Days 22–23); `fastapi` & `uvicorn` installed in `.venv` |
+| **Frontend & Charts** | React + Tremor | Not yet scaffolded (Roadmap lists Day 7; deferred while ClickHouse/processing foundation was prioritized); Node.js `v24.14.1` & npm `11.11.0` verified |
+| **Testing & Containers** | Pytest `9.2.0`, Docker Desktop `4.42.1` / Engine `28.2.2`, WSL2 `2.5.10.0` | `256/256` offline Pytest passing (`pip check` clean); container execution validated on Day 6 (Airflow `3.4.1`) and Day 7 (ClickHouse `26.8.70.13`) |
 
 ---
 
-## 4. Current Project Phase
+## 3. Current Implemented Architecture
 
-- **Phase:** Week 1 – Foundation and Ingestion (14–20 December 2026)
-- **Active Day:** Day 5 – Event Normalization (18 December 2026, Implemented & Offline-Tested — Pending Final Architect/Owner Approval)
-- **GitHub Publication State:** Days 1–4 commits (`3247a8e`, `41c2e24`, `ae355f0`, `811fe70`, and `eee931e5edcaa0ccf9186b499bec9a1c80510b4c`) are published and verified on `origin/main`.
-- **Working Tree State:** Day 5 normalization implementation (`processing/`, `ingestion/base.py`, `ingestion/config.py`, `tests/processing/`, `tests/integration/`, and documentation updates) is uncommitted locally pending owner review.
+```text
+Source Connectors & Fixtures (ingestion/)
+  [github_api | activitywatch | ide_sim | slack_sim | cicd_sim]
+        │
+        ▼
+Apache Airflow 3.4.1 Ingestion DAG (airflow/dags/cognistream_ingestion_dag.py)
+  validate_config → extract_sources → normalize_records → validate_output
+        │                                                       │
+        │  (run-scoped JSONL staging, POSIX 0700/0600)          ▼
+        │                                           persist_to_clickhouse (retries=0)
+        │                                                       │
+        ▼                                                       ▼
+  summarize_run                               ClickHouse cognistream.raw_events
+                                              (ReplacingMergeTree(_ingested_at))
+                                                                │
+                                                                ▼
+                                              ClickHouse Reader (database/reader.py)
+                                              fetch_raw_events() / iter_raw_event_pages()
+                                              (parameterized SQL, FINAL, keyset pagination)
+                                                                │
+                                                                ▼
+                                              Polars Loader & Pipeline (processing/)
+                                              rows_to_polars() / validate_polars_events()
+                                              load_events_from_clickhouse()
+```
 
----
-
-## 5. Day 1 Progress
-
-| Day 1 Task | Status | Notes / Evidence |
-|---|---|---|
-| Audit existing repository | Completed | Verified directory contents, `README.md`, branch `main`, and remote `origin` |
-| Review `README.md` | Completed | Verified 161-line overview, stack, roadmap, and status checklist |
-| Verify repository configuration | Completed | `origin` points to `SiddarthThota/cognistream-developer-flow-analytics.git`; `main` tracks `origin/main` |
-| Establish `docs/DEVELOPMENT_ROADMAP.md` | Completed | 32-day schedule documented across Weeks 1–4 and Final Buffer |
-| Establish `docs/PROJECT_STATUS.md` | Completed | Verified initial status, risks, and pending items recorded |
-| Finalize project scope (`docs/PROJECT_SCOPE.md`) | Completed | Day 1 Task 3: In-scope, out-of-scope, deliverables, acceptance criteria, and limitations documented |
-| Validate data sources (`docs/DATA_SOURCE_STRATEGY.md`) | Completed | Day 1 Task 4: GitHub API & GH Archive verified; ActivityWatch pending setup; Slack/CI/CD simulation strategy defined |
-| Validate environment (`docs/ENVIRONMENT_SETUP.md`) | Completed | Day 1 Task 5 (Historical 14 Dec 2026 audit): Python 3.13.14, Node v24.14.1, Git 2.52.0 verified; Docker Desktop 28.2.2 installed (Engine was stopped on 14 Dec 2026); `C:` 15.33 GB free & RAM 2.45 GB free (14 Dec 2026 observations) |
-| Initial Git baseline commit (Day 1 Task 6) | Completed | Commits `3247a8e` (`docs: establish CogniStream project foundation`) and `41c2e24` (`docs: record Day 1 completion`) verified locally |
-| GitHub push & remote verification (Day 1 Task 7) | Completed | Pushed `3247a8e` and `41c2e24` to `origin/main`; remote `HEAD` verified at `41c2e24` |
-
----
-
-## 5b. Day 2 Progress (15 December 2026)
-
-| Day 2 Task | Status | Notes / Evidence |
-|---|---|---|
-| Requirements engineering (`docs/REQUIREMENTS.md`) | Completed | Defined `FR-001`–`FR-018`, `NFR-001`–`NFR-009`, `BR-001`–`BR-006`, `AC-001`–`AC-008`, and test traceability |
-| System architecture (`docs/ARCHITECTURE.md`) | Completed | Documented 9 logical layers, Mermaid diagrams, resource-aware Windows + Docker/WSL2 deployment |
-| Unified event data dictionary (`docs/DATA_DICTIONARY.md`) | Completed | Resolved event ID, provenance matrix, UTC time, nullability, categories, and cross-layer type mappings |
-| Cross-document consistency & status update | Completed | Corrected Day 1 GitHub push status, applied Day 2 technical review corrections, and verified alignment across `docs/` |
-| Docker Desktop UI update (15 Dec 2026) | Observed (Historical) | 15 Dec 2026 UI screenshot reported Engine running; CLI verification followed on Day 3 (16 Dec 2026) |
-| Day 2 local commit & GitHub push | Completed | Commit `ae355f0fb823cd6d852dfa4a05ebf40f026c011a` (`docs: finalize requirements architecture and event schema`) verified on `origin/main` |
+> **Note:** Day 10 Polars transformation orchestration, Week 3 analytical metrics (sessionization, flow blocks, interruptions, context switching, recovery intervals), FastAPI endpoints, and the React + Tremor dashboard are **not yet implemented**.
 
 ---
 
-## 5c. Day 3 Progress (16 December 2026 — Result: PARTIAL PASS)
+## 4. Day-by-Day Progress (Days 1–9)
 
-| Day 3 Task | Status | Notes / Evidence |
-|---|---|---|
-| Task 1: Read-only environment baseline audit | Completed | Audited repo, Python, Node, Git, Docker/WSL2 (Engine initially stopped), RAM, disks, and ActivityWatch |
-| Task 2: Repository safety configuration | Completed | Created `.gitignore` and `.env.example` (13 placeholder vars, no secrets); verified `git check-ignore` |
-| Task 3: Python `.venv` & core dependencies | Completed | Created Python `3.12.15` `.venv`; installed 9 core packages; `pip check` passed (`No broken requirements found.`); Airflow excluded for Docker |
-| Task 4: Docker & WSL2 verification | Completed (PARTIAL PASS) | Verified Docker Desktop `4.42.1`, Engine `28.2.2`, Compose `v2.37.1`, WSL2 `2.5.10.0` running; 4 unrelated `veridex-*` containers running; container execution **NOT YET TESTED** |
-| Task 5: Node.js & Git verification | Completed | Verified Node `v24.14.1`, npm `11.11.0`, Git `2.52.0`, `HEAD` == `origin/main` (`ae355f0`) |
-| Task 6: Consolidated final environment validation | Completed (PARTIAL PASS) | Last recorded audit (16 Dec 2026): `C:` `21.41 GB` free, `E:` `161.9 GB` free, host RAM `2.37 GB` free; ActivityWatch not installed (`ide_sim` fallback available) |
-| Day 3 final Git commit & GitHub push | Completed | Commit `811fe70f19dd9ccb5f4cb46f87357ccf6919bdea` (`chore: finalize Day 3 development environment setup`) published and verified on `origin/main` |
+### Day 1 – Project Foundation (14 December 2026)
+- **Implementation:** Completed initial repository audit; created `docs/DEVELOPMENT_ROADMAP.md`, `docs/PROJECT_STATUS.md`, `docs/PROJECT_SCOPE.md`, `docs/DATA_SOURCE_STRATEGY.md`, and `docs/ENVIRONMENT_SETUP.md`.
+- **Validation:** Verified repository structure, `origin` remote, `main` tracking branch, data-source feasibility, and workstation toolchain baseline (historical 14 Dec 2026 audit: Python `3.13.14`, Node `v24.14.1`, Git `2.52.0`, Docker installed but stopped).
+- **Publication:** Published to `origin/main` in `3247a8e` (`docs: establish CogniStream project foundation`) and `41c2e24` (`docs: record Day 1 completion`).
 
----
+### Day 2 – Requirements and Architecture (15 December 2026)
+- **Implementation:** Created `docs/REQUIREMENTS.md` (`FR-001`–`FR-018`, `NFR-001`–`NFR-009`, `BR-001`–`BR-006`, `AC-001`–`AC-008`), `docs/ARCHITECTURE.md`, and authoritative `docs/DATA_DICTIONARY.md` (12-field `UnifiedEvent` contract, provenance matrix, UTC microsecond timestamps, HMAC-SHA-256 pseudonymization, full 64-hex SHA-256 fallback event IDs, canonical JSON metadata rules).
+- **Validation:** Cross-document consistency review and technical review corrections applied.
+- **Publication:** Published to `origin/main` in `ae355f0fb823cd6d852dfa4a05ebf40f026c011a` (`docs: finalize requirements architecture and event schema`).
 
-## 5d. Day 4 Progress (17 December 2026)
+### Day 3 – Development Environment (16 December 2026)
+- **Implementation:** Created `.gitignore`, `.env.example` (placeholder keys only), and isolated Python `3.12.15` `.venv` with 9 core packages (Apache Airflow intentionally excluded for Docker).
+- **Validation:** Verified `pip check` clean, `.env` ignored by Git, Node `v24.14.1` / npm `11.11.0`, Git `2.52.0`, Docker Desktop `4.42.1` / Engine `28.2.2` / Compose `v2.37.1`, and WSL2 `2.5.10.0` (final Day 3 result: `PARTIAL PASS`; **Docker container execution was not yet tested on Day 3 and was validated later on Day 6**).
+- **Publication:** Published to `origin/main` in `811fe70f19dd9ccb5f4cb46f87357ccf6919bdea` (`chore: finalize Day 3 development environment setup`).
 
-| Day 4 Task | Status | Notes / Evidence |
-|---|---|---|
-| Base contracts, config & exceptions (`ingestion/`) | Completed & Tested | Implemented `BaseConnector`, `RawSourceRecord`, `ExtractionResult`, `PROVENANCE_MAP`, `IngestionSettings` (`SecretStr`), and typed exception hierarchy |
-| GitHub REST API connector (`ingestion/github/`) | Completed & Offline Tested | Bounded pagination, same-origin HTTPS pagination validation, optional `GITHUB_TOKEN`, rate-limit exhaustion stop (`12` tests passing) |
-| ActivityWatch connector (`ingestion/activitywatch/`) | Completed & Offline Tested | Bucket discovery, privacy sanitization (strips `title`/`file`), graceful unavailable handling (`4` tests passing; live local service not installed) |
-| Simulation fixture loaders (`ingestion/fixtures/` + `data/fixtures/`) | Completed & Offline Tested | Deterministic JSON/NDJSON loaders + sample fixtures for `ide_sim`, `slack_sim`, `cicd_sim` enforcing `is_simulated=True` (`8` tests passing) |
-| Day 4 commit & GitHub push | Completed | Commit `eee931e5edcaa0ccf9186b499bec9a1c80510b4c` (`feat: implement Day 4 source ingestion connectors`) published on `origin/main` (`24` ingestion tests passing) |
+### Day 4 – Source Ingestion Connectors (17 December 2026)
+- **Implementation:** Built `ingestion/base.py`, `ingestion/config.py`, `ingestion/exceptions.py`, `ingestion/github/` (`GitHubConnector` with bounded pagination and same-origin HTTPS validation), `ingestion/activitywatch/` (`ActivityWatchConnector` with privacy sanitization), and `ingestion/fixtures/` (`FixtureLoaderConnector`) plus sample JSON fixtures under `data/fixtures/` (`ide_sim`, `slack_sim`, `cicd_sim`).
+- **Validation:** Offline ingestion test suite passed (`24/24` tests, including pagination origin security regression tests). Live ActivityWatch extraction was not tested (service not installed locally).
+- **Publication:** Published to `origin/main` in `eee931e5edcaa0ccf9186b499bec9a1c80510b4c` (`feat: implement Day 4 source ingestion connectors`).
 
----
+### Day 5 – Normalization (18–19 December 2026)
+- **Implementation:** Built `processing/exceptions.py`, `processing/timestamps.py` (strict UTC microsecond parsing), `processing/source_mapping.py`, `processing/identity.py` (native ID priority + 64-hex SHA-256 fallback + keyed HMAC-SHA-256 developer pseudonymization requiring 32+ char `PSEUDONYM_HMAC_KEY`), `processing/models.py` (frozen 12-field `UnifiedEvent`, immutable `PROVENANCE_MATRIX`, deep-frozen metadata), `processing/normalizer.py` (`normalize_batch()`, sanitized `QuarantineRecord`, immutable `BatchNormalizationResult`), and `tests/integration/test_processing_pipeline.py`.
+- **Validation:** Offline Pytest suite passed (`150/150` tests: `24` ingestion, `121` processing, `5` integration), clean `pip check` and `git diff --check`.
+- **Publication:** Published to `origin/main` in `b1730f11a5a55076441d44fffb2892eba4ecd137` (`feat: complete Day 5 data normalization and integration testing`).
 
-## 5e. Day 5 Progress (18 December 2026)
+### Day 6 – Apache Airflow (19 December 2026)
+- **Implementation:** Added `airflow/Dockerfile` (Apache Airflow `3.4.1` + Python `3.12` with official constraints, `httpx==0.28.1`), `airflow/requirements-airflow.txt`, `airflow/docker-compose.yaml` (`cognistream-airflow`, `LocalExecutor`, PostgreSQL `16`, required DB password with no `:-airflow` fallback, least-privilege secret scoping, `ACTIVITYWATCH_CONTAINER_URL` host/container separation), `airflow/dags/cognistream_ingestion_dag.py` (`cognistream_initial_ingestion`, `schedule=None`, `catchup=False`, `max_active_runs=1`), and `tests/airflow/test_cognistream_ingestion_dag.py`. Updated `.env.example`.
+- **Validation:** Resolved Day 3's carry-forward item with successful Docker container execution test (`hello-world` and Airflow `3.4.1` stack); `DagBag` validation passed with zero import errors; live simulated-only DAG run (`day6_task6_sim_validation_001`) succeeded (`5/5` tasks, POSIX `0700`/`0600` staging permissions, zero XCom/log leaks, `staging_only=True`, `permanent_storage_persisted=False`); `163/163` offline Pytest passing. Stack shut down cleanly preserving named volumes. Live GitHub/ActivityWatch extraction inside Airflow was not executed.
+- **Publication:** Published to `origin/main` in `e0fa621d196d59b2abfa386585bb78c873b3a5d1` (`feat: add Airflow 3.4.1 deployment and initial ingestion DAG`).
 
-| Day 5 Task | Status | Notes / Evidence |
-|---|---|---|
-| Task 1: Repository & schema audit | Completed | Verified Day 4 connector outputs against `DATA_DICTIONARY.md` and resolved open mapping decisions |
-| Task 2: Timestamp & source mapping foundation | Completed & Tested | Implemented `processing/timestamps.py` (UTC microseconds, naive rejected) & `processing/source_mapping.py` (explicit AW aliases, `author.login` only, unknown GH -> `other`) |
-| Task 3: Deterministic event IDs & HMAC pseudonymization | Completed & Tested | Implemented `processing/identity.py` (native IDs + 64-hex SHA-256 fallback with pseudonymous `developer_id` only; 32+ char `PSEUDONYM_HMAC_KEY`) |
-| Task 4: `UnifiedEvent` Pydantic model & provenance | Completed & Tested | Implemented `processing/models.py` (frozen 12-field model, immutable `PROVENANCE_MATRIX`, deep-frozen `metadata`, overflow-safe duration) |
-| Task 5: Batch normalization & quarantine | Completed & Tested | Implemented `processing/normalizer.py` (6-source `normalize_batch`, immutable `BatchNormalizationResult`, `RawSourceRecord.model_validate` revalidation, sanitized `QuarantineRecord`) |
-| Task 6: Integrated testing & documentation | Implemented (Pending Approval) | Added `tests/integration/test_processing_pipeline.py` & review fixes; full offline suite `150 passed` (run-specific duration), clean `pip check` & `git diff --check` |
+### Day 7 – ClickHouse (20 December 2026)
+- **Implementation:** Added `database/docker-compose.yaml` (`cognistream-clickhouse`, `clickhouse/clickhouse-server:26.8-alpine`, loopback-only `127.0.0.1:8123` & `127.0.0.1:9000`, `mem_limit: 1024m`, named volume `cognistream-clickhouse-data`), `database/schema.sql` (`cognistream.raw_events`, 12 contract fields + `_ingested_at`, `ReplacingMergeTree(_ingested_at)`, `PARTITION BY toYYYYMM(timestamp)`, `ORDER BY (developer_id, timestamp, event_id)`), `database/config.py` (`ClickHouseSettings`), `database/client.py` (`ClickHouseClient`), `database/writer.py` (`serialize_event`, `prepare_event_rows`, `insert_events` restricted to `cognistream.raw_events`), `database/README.md`, and `tests/database/` (`test_config.py`, `test_client.py`, `test_writer.py`). Aligned `developer_id` ClickHouse type to `String` in `docs/DATA_DICTIONARY.md`. Wired `persist_to_clickhouse` (`retries=0`) into `airflow/dags/cognistream_ingestion_dag.py` with read-only `../database` mount and scheduler-only `CLICKHOUSE_*` env vars in `airflow/docker-compose.yaml`.
+- **Validation:** Verified ClickHouse `26.8.70.13` HTTP & TCP health; executed controlled live Task 5 synthetic insertion & repeat (`ide_sim:day7_live_val_001..003`, observing `6` physical / `3` `FINAL` rows); executed two controlled simulated-only Airflow-to-ClickHouse E2E runs (`day7_task6_e2e_run_001` & `day7_task6_e2e_run_002`, `6/6` tasks `success`, zero XCom/log leaks, `16` physical / `8` `FINAL` rows total at Day 7 closure); shut down Airflow cleanly preserving all volumes and synthetic records; `223/223` offline Pytest passing (`16` Airflow, `57` database, `150` ingestion/processing/integration).
+- **Publication:** Published to `origin/main` in `ff2e5c133972140497293348a918322ba3bbac16` (`feat: implement ClickHouse deployment, schema, writer, and Airflow persistence`).
 
----
+### Day 8 – Processing Foundation (21 December 2026)
+- **Implementation:** Added `database/reader.py` (`fetch_raw_events`, `iter_raw_event_pages`, `RawEventPage`, `ClickHouseReadError` — parameterized `SELECT ... FROM cognistream.raw_events FINAL`, keyset pagination on `(developer_id, timestamp, event_id)`, strict cursor validation, `query_tz="UTC"`), `processing/polars_loader.py` (`UNIFIED_EVENT_POLARS_SCHEMA`, `events_to_polars`, `rows_to_polars`, `validate_polars_events` — exact 12-column schema, canonical JSON metadata checks, strict duplicate/conflict rejection, deterministic sort), `processing/clickhouse_pipeline.py` (`load_events_from_clickhouse`, `ClickHouseLoadResult`, cross-page duplicate reconciliation), and unit tests (`tests/database/test_reader.py`, `tests/processing/test_polars_loader.py`, `tests/processing/test_clickhouse_pipeline.py`). Updated package exports in `database/__init__.py` and `processing/__init__.py` (also recovered `processing/__init__.py` after an accidental rename to `processing/processing_init.py.py`, preserving all Day 5 and Day 8 exports).
+- **Validation:** Read-only live verification confirmed ClickHouse `cognistream.raw_events` had naturally compacted via background `ReplacingMergeTree` merges to `8` physical / `8` `FINAL` rows and loaded cleanly into an 8-row, 12-column UTC Polars DataFrame; Day 8 final pre-publication audit confirmed **`256/256` offline Pytest passing** (`33` targeted Day 8 tests + `223` existing tests), clean `pip check`, clean `git diff --check`, and zero real secret hits.
+- **Publication:** Published to `origin/main` in `361b4622b1db2e2c600015a8307fb75fa8d077d5` (`feat: implement ClickHouse reader and Polars processing pipeline`).
 
-## 6. Completed Activities (Verified)
-
-- [x] GitHub repository created (`SiddarthThota/cognistream-developer-flow-analytics`).
-- [x] Local repository cloned and Antigravity workspace opened.
-- [x] Git remote `origin` configured and verified (`https://github.com/SiddarthThota/cognistream-developer-flow-analytics.git`).
-- [x] Local `main` branch configured to track `origin/main`.
-- [x] Initial [README.md](../README.md) created.
-- [x] Initial repository context audit completed.
-- [x] [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) created (all 32 days documented).
-- [x] `docs/PROJECT_STATUS.md` created and updated.
-- [x] [PROJECT_SCOPE.md](./PROJECT_SCOPE.md) created (Day 1 Task 3).
-- [x] [DATA_SOURCE_STRATEGY.md](./DATA_SOURCE_STRATEGY.md) created (Day 1 Task 4: GitHub API & GH Archive verified; unified schema & provenance rules defined).
-- [x] [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md) created (Day 1 Task 5: Toolchain & hardware audit complete; Docker Engine start & C: disk space flagged).
-- [x] Initial local Git commits created and verified on `main` (`3247a8e` – `docs: establish CogniStream project foundation`; `41c2e24` – `docs: record Day 1 completion`).
-- [x] Day 1 commits pushed and verified on GitHub `origin/main` (`41c2e24`).
-- [x] [REQUIREMENTS.md](./REQUIREMENTS.md) created (Day 2 Task 1).
-- [x] [ARCHITECTURE.md](./ARCHITECTURE.md) created (Day 2 Task 2).
-- [x] [DATA_DICTIONARY.md](./DATA_DICTIONARY.md) created (Day 2 Task 3).
-- [x] Day 2 documentation committed and published to GitHub `origin/main` (`ae355f0fb823cd6d852dfa4a05ebf40f026c011a`).
-- [x] `.gitignore` and `.env.example` created and verified with `git check-ignore` (Day 3 Task 2).
-- [x] Isolated Python `3.12.15` `.venv` created with 9 core dependencies and passing `pip check` (Day 3 Task 3).
-- [x] Node.js `v24.14.1`, npm `11.11.0`, Git `2.52.0`, Docker Desktop `4.42.1` / Engine `28.2.2` / Compose `v2.37.1`, and WSL2 `2.5.10.0` verified (Day 3 Tasks 4–6; container execution **NOT YET TESTED**).
-- [x] Day 3 environment setup committed and published to GitHub `origin/main` (`811fe70f19dd9ccb5f4cb46f87357ccf6919bdea`).
-- [x] Day 4 source connector foundation implemented, committed, and published to GitHub `origin/main` (`eee931e5edcaa0ccf9186b499bec9a1c80510b4c`, `24/24` offline ingestion tests passing).
-- [x] Day 5 unified event normalization, HMAC-SHA-256 pseudonymization, immutable `UnifiedEvent` validation, batch quarantine, and end-to-end integration tests implemented (`processing/`, `tests/processing/`, `tests/integration/`) with `150/150` offline Pytest tests passing and clean `pip check` (pending final Architect/Owner approval).
+### Day 9 – Audit, Reconciliation & Transformation Design (22 December 2026)
+- **Overall Status:** **COMPLETED – Tasks 1, 2 and 3 reviewed and approved** (local documentation only; **not yet published** to GitHub).
+- **Task 1 – Repository, Database & Processing Integration Audit (`PASS – Reviewed and approved`):**
+  - Verified repository baseline (`main` == `origin/main` at `361b4622b1db2e2c600015a8307fb75fa8d077d5`), ClickHouse `26.8.70.13` health, `cognistream.raw_events` schema, database reader, and Polars pipeline.
+  - Reported validation evidence: live read-only `load_events_from_clickhouse()` returned `8` unique logical events (`8` physical / `8` `FINAL`), full offline Pytest suite `256 passed` (`5.11s`), and `pip check` reported no broken requirements found.
+- **Task 2 – Project Status Documentation Reconciliation (`COMPLETED – Reviewed and approved`):**
+  - Reconciled `docs/PROJECT_STATUS.md` through Day 8 (including implementation, validation, and publication status) and completed review.
+- **Task 3 – Polars Transformation Requirements & Technical Design Review (`COMPLETED – Design approved`):**
+  - Approved design decisions for upcoming **Day 10** implementation (future work; **not yet implemented**):
+    - Proposed module: `processing/transformer.py`.
+    - Proposed functions: `transform_raw_records()` and `split_by_provenance()`.
+    - Proposed result structure: main cleaned DataFrame, quarantined records, and processing statistics.
+    - Provenance splitting returns real events first and simulated events second.
+    - Preserve `application` and `repository` values verbatim; no additional trimming.
+    - Reuse existing validation functionality rather than duplicating checks.
+    - Collapse identical duplicates; conflicting duplicate `event_id`s must fail safely.
+    - Use eager Polars processing for bounded batches.
+- **Task 4 – Official Day 9 Closure & Documentation Update (`COMPLETED – Approved for commit`):**
+  - Updated `docs/PROJECT_STATUS.md` to record Day 9 Tasks 1–3 approvals and approved Day 10 transformation design decisions.
+- **Publication:** Pending explicit Project Owner authorization to push.
 
 ---
 
-## 7. Pending Activities
+## 5. Current Project State (22 December 2026)
 
-### Immediate / Day 5–6
-- [ ] Review and commit/push Day 5 normalization pipeline (`processing/`, `ingestion/base.py`, `ingestion/config.py`, `tests/processing/`, `tests/integration/`, `README.md`, `docs/`) upon Project Owner approval.
-- [ ] Day 6: Configure Apache Airflow in Docker (`airflow/`), create initial DAG integrating extraction & normalization, and perform first container execution test.
-
-### Week 1–4 Implementation (Remaining)
-- [ ] Day 6: Configure Apache Airflow in Docker and initial DAG (`airflow/`), including first container execution test.
-- [ ] Day 7: Scaffold React + Tremor frontend (`frontend/`).
-- [ ] Days 8–14: Deploy ClickHouse (`database/`), implement Polars transformations (`processing/`), load pipeline, baseline KPIs, and initial dashboard.
-- [ ] Days 15–21: Implement sessionization, flow-state detection, interruption analysis, context switching, recovery time, and analytical tests (`tests/`).
-- [ ] Days 22–28: Build FastAPI backend (`backend/`), integrate React frontend, optimize performance/security, run full test suite, and prepare `v1.0.0` RC.
-- [ ] Days 29–32: Final QA, documentation, demo/viva preparation, and final submission.
+- **Published Baseline:** `main` synchronized with `origin/main` at `361b4622b1db2e2c600015a8307fb75fa8d077d5`.
+- **Day 9 Closure:** **COMPLETED – Tasks 1, 2 and 3 reviewed and approved** (local update to `docs/PROJECT_STATUS.md` only; not yet published).
+- **Next Planned Milestone:** Day 10 – Polars transformation implementation (`processing/transformer.py`, not yet implemented).
+- **Live Data Provenance Note:** All `8` logical records currently stored in `cognistream.raw_events` are **explicitly tagged simulated fixture/synthetic records** (`is_simulated=True`). Live GitHub REST API and live ActivityWatch ingestion inside Airflow have not yet been executed.
 
 ---
 
-## 8. Technical Risks
+## 6. Remaining Work (Per `docs/DEVELOPMENT_ROADMAP.md`)
+
+> **Schedule Note:** ClickHouse deployment/schema/writer (originally Days 8–9) and the ClickHouse-to-Polars loader/pipeline were completed ahead of schedule on Days 7–8. React + Tremor frontend scaffolding (originally Day 7) remains pending.
+
+- [ ] **Day 10 – Polars Transformations (`FR-007`):** High-level cleaning/transformation orchestration module (`processing/transformer.py` / `split_by_provenance()`) bridging raw JSON/fixture records through normalization to validated Polars DataFrames, plus unit tests.
+- [ ] **Day 11 – Data Loading Pipeline:** Complete repeatable Polars-to-ClickHouse loading and failure-handling integration checks.
+- [ ] **Day 12 – Base Analytical Metrics:** Document formal KPI definitions in `docs/METRICS.md` and validate baseline analytical queries (commits, IDE duration, event counts).
+- [ ] **Day 7 (Deferred) & Day 13 – React + Tremor Frontend Scaffold & Initial Dashboard:** Initialize `frontend/` with KPI cards and baseline charts (clearly labelling simulated data).
+- [ ] **Day 14 – Mid-Review Readiness:** Consolidated Week 2 technical review and status report.
+- [ ] **Days 15–21 – Week 3 Advanced Analytics (`FR-008`–`FR-012`):** Activity sessionization, 90+ minute flow-block detection, interruption attribution, context-switching frequency, post-interruption recovery intervals, and analytical tests.
+- [ ] **Days 22–28 – Week 4 Backend & Integration:** FastAPI service (`backend/`), React dashboard live integration, performance/security review, full test suite, and `v1.0.0` RC.
+- [ ] **Days 29–32 – Final Buffer & Submission:** Final QA, documentation, demo/viva preparation, and internship submission (deadline: 14 January 2027).
+
+---
+
+## 7. Key Technical Risks & Constraints
 
 | Risk | Impact | Mitigation Strategy |
 |---|---|---|
-| **Airflow on Windows** | Apache Airflow is not natively supported on Windows | Validate Docker Desktop (WSL2) on Day 3 and run Airflow in containers on Day 6 |
-| **Docker Verification, Disk & RAM** | Last recorded audit (16 Dec 2026): Docker `28.2.2` & WSL2 `2.5.10.0` running, `C:` `21.41 GB` free, `E:` `161.9 GB` free, host free RAM `2.37 GB`, and 4 unrelated `veridex-*` containers running; container execution is **NOT YET TESTED** | Obtain explicit owner approval before stopping/modifying `veridex-*` containers to free RAM; validate container startup on Day 6/8; monitor `C:` disk space |
-| **Local Resource Footprint** | Running Airflow, ClickHouse, FastAPI, and React together can strain `15.69 GB` total RAM (`2.37 GB` free at 16 Dec 2026 audit) | Use lightweight Docker Compose configurations and profile memory usage |
-| **ActivityWatch Availability** | ActivityWatch is not installed locally (verified 16 Dec 2026); private Slack/CI/CD APIs unavailable | Use documented `ide_sim`, `slack_sim`, and `cicd_sim` JSON fixtures alongside real GitHub API events, strictly separated by provenance flags |
-| **Pipeline Idempotency** | Airflow retries or re-runs could duplicate events in ClickHouse | Enforce deterministic event IDs and deduplication in Polars + ClickHouse schema |
-| **Metric Definition Drift** | Inconsistent thresholds across Polars, SQL, API, and UI | Document formal metric rules and edge cases in `docs/METRICS.md` prior to coding |
-| **Scope Creep** | Adding unapproved ML/enterprise features within 32-day timeline | Enforce `docs/PROJECT_SCOPE.md` boundaries and prioritize mandatory `v1.0.0` deliverables |
-
----
-
-## 9. Upcoming Milestones
-
-| Milestone | Target Date | Status |
-|---|---|---|
-| **Week 1 Milestone:** Initial ingestion foundation, working Airflow DAG, and React scaffold | 20 December 2026 | Pending |
-| **Week 2 Milestone:** Working initial data pipeline, ClickHouse DB, baseline metrics, and dashboard | 27 December 2026 | Pending |
-| **Week 3 Milestone:** Core analytical engine implemented and validated | 3 January 2027 | Pending |
-| **Week 4 Milestone:** Complete, integrated, and demonstrable application (`v1.0.0` RC) | 10 January 2027 | Pending |
-| **Final Submission:** QA, final docs, viva prep, and project submission | 14 January 2027 | Pending |
-
----
-
-## 10. Overall Project Completion Status
-
-- **Codebase Status:** Day 4 `ingestion/` connectors (`24` tests), Day 5 `processing/` normalization & quarantine (`121` unit tests), and `tests/integration/` end-to-end pipeline tests (`5` tests) are implemented and passing offline (`150/150` total; run-specific duration). Airflow DAGs, ClickHouse schemas, Polars analytical transformations, FastAPI, and React are not yet implemented.
-- **Git Status:** `origin/main` is published at `eee931e5edcaa0ccf9186b499bec9a1c80510b4c` (`feat: implement Day 4 source ingestion connectors`). Local workspace has uncommitted Day 5 implementation and documentation updates awaiting owner review.
-- **Next Authorized Step:** Await Project Owner / Project Architect review of Day 5 deliverables before committing or starting Day 6 (Apache Airflow).
+| **Host RAM Headroom (`15.69 GB` total, ~`2 GB` free)** | Running Airflow (`~772 MiB`), ClickHouse (`1024m` cap), FastAPI, and React concurrently can strain host memory | Keep Airflow and ClickHouse in separate Compose projects; stop unused stacks; use keyset pagination (`page_size <= 5000`) |
+| **Asynchronous `ReplacingMergeTree` Merges** | Ordinary `SELECT` queries may temporarily return duplicate physical rows before background merges | Use `FINAL` or `argMax(..., _ingested_at)` grouped by `(developer_id, timestamp, event_id)`; never rely on `OPTIMIZE TABLE FINAL` per insert |
+| **No Exactly-Once Physical Writes** | Ambiguous HTTP timeout on ClickHouse `INSERT` may leave write outcome uncertain | `persist_to_clickhouse` uses `retries=0` and fails closed rather than blindly retrying |
+| **ActivityWatch & Live Source Availability** | ActivityWatch is not installed locally; live GitHub/ActivityWatch Airflow runs remain untested | Maintain explicit provenance separation between `real_*` and `simulated_fixture` data in all tables, metrics, and UI views |
+| **Metric Definition Drift** | Inconsistent rules across Polars, SQL, API, and UI | Formalize definitions in `docs/METRICS.md` prior to analytical implementation |
+| **Scope Creep** | Unapproved ML or enterprise features could jeopardize the 14 January 2027 deadline | Enforce `docs/PROJECT_SCOPE.md` and `v1.0.0` mandatory deliverables |
