@@ -42,10 +42,16 @@ from processing.source_mapping import (
     normalize_activitywatch_app,
 )
 from processing.timestamps import format_utc_timestamp, normalize_timestamp
+from processing.transformer import (
+    CleanedEventsResult,
+    split_by_provenance,
+    transform_raw_records,
+)
 
 __all__ = [
     "ACTIVITYWATCH_APP_ALIASES",
     "BatchNormalizationResult",
+    "CleanedEventsResult",
     "ClickHouseLoadResult",
     "MIN_HMAC_SECRET_LENGTH",
     "MappedSourceFields",
@@ -73,6 +79,8 @@ __all__ = [
     "normalize_timestamp",
     "pseudonymize_developer",
     "rows_to_polars",
+    "split_by_provenance",
+    "transform_raw_records",
     "validate_polars_events",
     "validate_pseudonymous_developer_id",
     "verify_developer_pseudonym",
