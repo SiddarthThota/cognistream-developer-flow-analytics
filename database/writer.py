@@ -206,3 +206,38 @@ def insert_events(
         duplicate_count=duplicate_count,
         inserted_count=unique_count,
     )
+
+
+def insert_polars_events(
+    df: Any,
+    *,
+    client: ClickHouseClient,
+    table: str = RAW_EVENTS_TABLE,
+) -> BatchInsertResult:
+    """Validate a Polars DataFrame and delegate insertion to `insert_events()`.
+
+    Uses local imports for `processing.polars_loader` to keep module import
+    overhead low and avoid circular imports with `processing.__init__`.
+    Does not create a second ClickHouse writer or perform hidden retries.
+    """
+    from processing.polars_loader import _row_to_unified_event, validate_polars_events
+
+    if not isinstance(client, ClickHouseClient):
+        raise EventSerializationError("client must be a ClickHouseClient instance.")
+    if table != RAW_EVENTS_TABLE:
+        raise EventSerializationError(
+            "Unsupported target table; insert_polars_events only writes to cognistream.raw_events."
+        )
+
+    validated_df = validate_polars_events(df)
+    if validated_df.height == 0:
+        return BatchInsertResult(
+            table=table,
+            submitted_count=0,
+            unique_count=0,
+            duplicate_count=0,
+            inserted_count=0,
+        )
+
+    events = [_row_to_unified_event(row) for row in validated_df.iter_rows(named=False)]
+    return insert_events(events, client=client, table=table)

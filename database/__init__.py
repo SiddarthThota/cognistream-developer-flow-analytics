@@ -22,6 +22,7 @@ from database.writer import (
     DuplicateEventConflictError,
     EventSerializationError,
     insert_events,
+    insert_polars_events,
     prepare_event_rows,
     serialize_event,
 )
@@ -43,6 +44,7 @@ __all__ = [
     "RawEventPage",
     "fetch_raw_events",
     "insert_events",
+    "insert_polars_events",
     "iter_raw_event_pages",
     "prepare_event_rows",
     "serialize_event",

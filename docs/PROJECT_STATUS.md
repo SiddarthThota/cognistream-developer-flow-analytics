@@ -1,10 +1,10 @@
 # CogniStream – Project Status
 
-**Last Updated:** 23 December 2026 (Day 10 – Completed Locally, Pending Git Publication)
+**Last Updated:** 24 December 2026 (Day 11 – Completed Locally Through Task 4, Pending Git Publication)
 
-**Current Phase:** Week 2 – Data Engineering and Base Metrics (Day 10: Polars Transformation Module Implemented & Validated Locally)
+**Current Phase:** Week 2 – Data Engineering and Base Metrics (Day 11: Polars-to-ClickHouse Data Loading Pipeline Integrated & Validated Locally)
 
-**Overall Completion:** Days 1–9 Published (`origin/main` at `3a156a8c8328537a968f547d1726a068051e61e8`); Day 10 Completed Locally (not yet published; `269/269` offline Pytest passing, 10 of 32 calendar days active)
+**Overall Completion:** Days 1–10 Published (`origin/main` at `35fa6890861a4aeb54415cffd7deb873f716df4c`); Day 11 Tasks 1–4 Completed Locally (not yet published; `273` offline Pytest passing per Task 2 reported execution, 11 of 32 planned calendar days completed)
 
 ---
 
@@ -19,7 +19,7 @@
 | **Project Duration** | 14 December 2026 – 14 January 2027 (32 calendar days) |
 | **Repository** | `https://github.com/SiddarthThota/cognistream-developer-flow-analytics` |
 | **Active Branch** | `main` |
-| **Latest Published Commit** | `3a156a8c8328537a968f547d1726a068051e61e8` (`docs: record Day 9 completion and transformation design approval`) |
+| **Latest Published Commit** | `35fa6890861a4aeb54415cffd7deb873f716df4c` (`feat: implement Polars transformation module and update Day 10 status`) |
 | **Development Type** | Individual Project |
 
 ### Project Objective
@@ -37,10 +37,10 @@ CogniStream analyzes observable developer activity event data (GitHub, IDE/Activ
 | **Orchestration** | Apache Airflow `3.4.1` + PostgreSQL `16` | Deployed in Docker (`airflow/`, `cognistream-airflow` Compose project, `LocalExecutor`); simulated-only end-to-end DAG validated; stack currently stopped cleanly with named volumes preserved |
 | **Ingestion** | Python `3.12` + `httpx` | Day 4 connectors (`ingestion/`) implemented and offline-tested for `github_api`, `activitywatch`, and fixture loaders (`ide_sim`, `slack_sim`, `cicd_sim`); live GitHub/ActivityWatch ingestion inside Airflow not yet executed |
 | **Normalization & Polars Processing** | Python `3.12.15` + Pydantic v2 + Polars `2.2.0` | Day 5 normalization/quarantine (`processing/`), Day 8 Polars loader (`processing/polars_loader.py`), ClickHouse-to-Polars pipeline (`processing/clickhouse_pipeline.py`), and Day 10 transformation orchestration (`processing/transformer.py`) implemented and verified; Week 3 analytics (`FR-008`–`FR-012`) not yet implemented |
-| **Analytical Database** | ClickHouse `26.8.70.13` (`clickhouse/clickhouse-server:26.8-alpine`) | Deployed in Docker (`database/`, `cognistream-clickhouse` Compose project, running & healthy); `cognistream.raw_events` schema created; `ClickHouseSettings`, `ClickHouseClient`, `insert_events()`, and `fetch_raw_events()` / `iter_raw_event_pages()` implemented and verified; `8` logical / `8` physical synthetic rows preserved |
+| **Analytical Database** | ClickHouse `26.8.70.13` (`clickhouse/clickhouse-server:26.8-alpine`) | Deployed in Docker (`database/`, `cognistream-clickhouse` Compose project, running & healthy); `cognistream.raw_events` schema created; `ClickHouseSettings`, `ClickHouseClient`, `insert_events()`, `insert_polars_events()`, and `fetch_raw_events()` / `iter_raw_event_pages()` implemented and verified; `11` `FINAL` logical / `14` physical synthetic rows preserved |
 | **Backend API** | FastAPI | Not yet implemented (Planned: Days 22–23); `fastapi` & `uvicorn` installed in `.venv` |
 | **Frontend & Charts** | React + Tremor | Not yet scaffolded (Roadmap lists Day 7; deferred while ClickHouse/processing foundation was prioritized); Node.js `v24.14.1` & npm `11.11.0` verified |
-| **Testing & Containers** | Pytest `9.2.0`, Docker Desktop `4.42.1` / Engine `28.2.2`, WSL2 `2.5.10.0` | `269/269` offline Pytest passing (`pip check` clean); container execution validated on Day 6 (Airflow `3.4.1`) and Day 7 (ClickHouse `26.8.70.13`) |
+| **Testing & Containers** | Pytest `9.2.0`, Docker Desktop `4.42.1` / Engine `28.2.2`, WSL2 `2.5.10.0` | `273` offline Pytest passing per Task 2 reported execution (`pip check` clean); container execution validated on Day 6 (Airflow `3.4.1`), Day 7 (ClickHouse `26.8.70.13`), and Day 11 (live Polars-to-ClickHouse validation) |
 
 ---
 
@@ -57,31 +57,53 @@ Apache Airflow 3.4.1 Ingestion DAG (airflow/dags/cognistream_ingestion_dag.py)
         │  (run-scoped JSONL staging, POSIX 0700/0600)          ▼
         │                                           persist_to_clickhouse (retries=0)
         │                                                       │
+        ▼                                                       │
+  summarize_run                                                 │
+                                                                │
+Polars Processing & Loading Path (processing/ → database/)      │
+  Raw Source Records                                            │
+        │                                                       │
+        ▼                                                       │
+  Normalization (processing/normalizer.py)                      │
+        │                                                       │
+        ▼                                                       │
+  Polars DataFrame Creation & Validation                        │
+  (processing/polars_loader.py: events_to_polars /              │
+   rows_to_polars / validate_polars_events)                     │
+        │                                                       │
+        ▼                                                       │
+  Polars Transformation Layer (processing/transformer.py)       │
+  transform_raw_records() / split_by_provenance()               │
+  (does not write directly to ClickHouse)                       │
+        │                                                       │
+        ▼                                                       │
+  Polars-to-ClickHouse Loader (database/writer.py)              │
+  insert_polars_events()                                        │
+  (validates DataFrame → converts rows to UnifiedEvent →        │
+   delegates to insert_events(), reusing serialization/checks)  │
+        │                                                       │
         ▼                                                       ▼
-  summarize_run                               ClickHouse cognistream.raw_events
-                                              (ReplacingMergeTree(_ingested_at))
-                                                                │
-                                                                ▼
-                                              ClickHouse Reader (database/reader.py)
-                                              fetch_raw_events() / iter_raw_event_pages()
-                                              (parameterized SQL, FINAL, keyset pagination)
-                                                                │
-                                                                ▼
-                                              Polars Loader & Pipeline (processing/)
-                                              rows_to_polars() / validate_polars_events()
-                                              load_events_from_clickhouse()
-                                                                │
-                                                                ▼
-                                              Polars Transformation Layer (processing/transformer.py)
-                                              transform_raw_records() / split_by_provenance()
-                                              (CleanedEventsResult: local, pending Git publication)
+  Existing ClickHouse Writer (database/writer.py: insert_events())
+        │
+        ▼
+  ClickHouse cognistream.raw_events
+  (ReplacingMergeTree(_ingested_at))
+        │
+        ▼
+  ClickHouse Reader (database/reader.py)
+  fetch_raw_events() / iter_raw_event_pages()
+  (parameterized SQL, FINAL, keyset pagination)
+        │
+        ▼
+  Polars Read-Back Pipeline (processing/clickhouse_pipeline.py)
+  load_events_from_clickhouse()
 ```
 
-> **Note:** Day 10 Polars transformation orchestration (`processing/transformer.py`) is implemented and tested locally (pending Git publication). Week 3 analytical metrics (sessionization, flow blocks, interruptions, context switching, recovery intervals), FastAPI endpoints, and the React + Tremor dashboard are **not yet implemented**.
+> **Note:** `processing/transformer.py` does **not** write directly to ClickHouse. Validated Polars DataFrames are loaded via `database.writer.insert_polars_events()`, which validates the DataFrame, converts validated rows into `UnifiedEvent` objects, and delegates to the existing `insert_events()` writer (reusing existing serialization, table restrictions, and error sanitization). Day 11 changes are completed locally and pending Git publication. Week 3 analytical metrics (sessionization, flow blocks, interruptions, context switching, recovery intervals), FastAPI endpoints, and the React + Tremor dashboard are **not yet implemented**.
 
 ---
 
-## 4. Day-by-Day Progress (Days 1–9)
+## 4. Day-by-Day Progress (Days 1–11)
 
 ### Day 1 – Project Foundation (14 December 2026)
 - **Implementation:** Completed initial repository audit; created `docs/DEVELOPMENT_ROADMAP.md`, `docs/PROJECT_STATUS.md`, `docs/PROJECT_SCOPE.md`, `docs/DATA_SOURCE_STRATEGY.md`, and `docs/ENVIRONMENT_SETUP.md`.
@@ -145,7 +167,7 @@ Apache Airflow 3.4.1 Ingestion DAG (airflow/dags/cognistream_ingestion_dag.py)
 - **Publication:** Published to `origin/main` in `3a156a8c8328537a968f547d1726a068051e61e8` (`docs: record Day 9 completion and transformation design approval`).
 
 ### Day 10 – Polars Transformation Implementation (23 December 2026)
-- **Overall Status:** **COMPLETED LOCALLY – Tasks 1, 2 and 3 implemented and validated** (not yet published to GitHub).
+- **Overall Status:** **COMPLETED AND PUBLISHED** (published to `origin/main` in `35fa6890861a4aeb54415cffd7deb873f716df4c`).
 - **Task 1 – Readiness Audit (`PASS – Approved`):**
   - Verified repository baseline (`main` == `origin/main` at `3a156a8c8328537a968f547d1726a068051e61e8`) and inspected existing processing interfaces.
   - Confirmed `256/256` existing offline Pytest tests passed before implementation; approved implementation readiness.
@@ -157,21 +179,62 @@ Apache Airflow 3.4.1 Ingestion DAG (airflow/dags/cognistream_ingestion_dag.py)
   - Verified offline fixture transformation (`ide_sim`, `slack_sim`, `cicd_sim`: `5/5` simulated events).
   - Validated read-only ClickHouse-to-Polars integration (`load_events_from_clickhouse()` → `validate_polars_events()` → `split_by_provenance()`) with all `8` existing synthetic logical records preserved.
   - Targeted tests: **`53 passed`** (`2.55s`); full regression suite: **`269 passed`** (`6.47s`); zero integration defects identified.
-- **Task 4 – Project Status Update & Final Implementation Audit (`Completed locally, pending Git publication`):**
+- **Task 4 – Project Status Update & Final Implementation Audit (`COMPLETED – Approved and published`):**
   - Documentation updated (`docs/PROJECT_STATUS.md`).
   - Final implementation audit completed with zero unrelated modifications.
   - Validation confirmed: `269/269` tests passed, `pip check` clean, `git diff --check` passed.
-  - Four intended publication files identified: `docs/PROJECT_STATUS.md`, `processing/__init__.py`, `processing/transformer.py`, `tests/processing/test_transformer.py`.
-- **Publication:** Pending explicit Project Owner authorization to commit and push.
+  - Four published files: `docs/PROJECT_STATUS.md`, `processing/__init__.py`, `processing/transformer.py`, `tests/processing/test_transformer.py`.
+- **Publication:** Published to `origin/main` in `35fa6890861a4aeb54415cffd7deb873f716df4c` (`feat: implement Polars transformation module and update Day 10 status`).
+
+### Day 11 – Data Loading Pipeline Integration and Validation (24 December 2026)
+- **Overall Status:** **COMPLETED LOCALLY – Tasks 1–3 approved, Task 4 completed locally (pending Git publication)**.
+- **Task 1 – Repository and Pipeline Readiness Audit (`COMPLETED – Reviewed and approved`):**
+  - Audited existing writer, reader, Polars loader, transformation, and Airflow integration.
+  - Identified the missing direct Polars-to-ClickHouse loader interface.
+  - Retained existing insertion and validation capabilities for reuse.
+  - No source changes were made during the audit.
+- **Task 2 – Polars-to-ClickHouse Loader (`IMPLEMENTED, TESTED AND SOURCE-REVIEWED`):**
+  - Added `insert_polars_events()` in `database/writer.py`.
+  - Exported `insert_polars_events` through `database/__init__.py`.
+  - Added offline tests in `tests/database/test_polars_writer.py`.
+  - Reuses `validate_polars_events()`, `_row_to_unified_event()`, and existing `insert_events()`.
+  - Supports valid empty batches without establishing a connection.
+  - Preserves all 12 `UnifiedEvent` fields.
+  - Reuses existing serialization, table restrictions (`cognistream.raw_events` only), and error sanitization.
+  - No hidden automatic retries.
+  - **Reported execution results:**
+    - Focused tests (`tests/database/test_polars_writer.py`): `4 passed`.
+    - Full offline suite: `273 passed`.
+    - `pip check`: clean.
+    - `git diff --check`: passed.
+- **Task 3 – Live Polars-to-ClickHouse Integration Validation (`COMPLETED – Reviewed and approved`):**
+  - **Baseline (`cognistream.raw_events`):** `8` physical rows, `8` `FINAL` logical rows (`8` simulated, `0` real).
+  - **Three synthetic events inserted through `insert_polars_events()`:**
+    - `ide_sim:day11_polars_validation_20261224_001`
+    - `cicd_sim:day11_polars_validation_20261224_002`
+    - `slack_sim:day11_polars_validation_20261224_003`
+  - **First insertion (driver counts):** `submitted_count=3`, `unique_count=3`, `duplicate_count=0`, `inserted_count=3`.
+  - **Second insertion (driver counts):** `submitted_count=3`, `unique_count=3`, `duplicate_count=0`, `inserted_count=3`.
+  - **Repeated-ingestion verification (test IDs):** `6` physical rows, `3` `FINAL` logical rows. *(Driver `inserted_count` does not guarantee exactly-once physical insertion; `ReplacingMergeTree` deduplicates asynchronously during background merges.)*
+  - **Read-back validation:** `3/3` events verified; all 12 `UnifiedEvent` fields preserved, UTC microseconds preserved, nullable values preserved, canonical metadata preserved, simulated provenance preserved, and `_ingested_at` valid UTC.
+  - **Failure & empty-batch validation:** Five invalid input scenarios rejected safely before connecting; empty valid 12-column DataFrame returned zero counts without connecting; invalid empty DataFrame rejected.
+  - **Final database state:** `14` physical rows, `11` `FINAL` logical rows (`11` simulated, `0` real); original `8` baseline logical records preserved; all `3` new synthetic test events preserved; no unexpected IDs; no schema changes; `ReplacingMergeTree` engine and sorting key `(developer_id, timestamp, event_id)` unchanged.
+  - **Limitations:** Live network timeout or mid-insert outage was not tested; no real-source records were inserted; no forced background merge or `OPTIMIZE` was performed.
+  - **Infrastructure:** ClickHouse `26.8.70.13` (`cognistream-clickhouse-server`) left running and healthy; existing named volume preserved; six unrelated `veridex-*` containers untouched; Airflow not started.
+- **Task 4 – Project Status Documentation Update & Final Audit (`COMPLETED LOCALLY – PENDING GIT PUBLICATION`):**
+  - Reconciled Day 10 publication status, updated the architecture diagram, recorded Day 11 Tasks 1–4, and completed the final documentation consistency audit (`git diff --check` clean).
+  - Four intended uncommitted Day 11 files: `docs/PROJECT_STATUS.md`, `database/__init__.py`, `database/writer.py`, `tests/database/test_polars_writer.py`.
+- **Publication:** Pending explicit Project Owner authorization to stage, commit, and push.
 
 ---
 
-## 5. Current Project State (23 December 2026)
+## 5. Current Project State (24 December 2026)
 
-- **Published Baseline:** `main` synchronized with `origin/main` at `3a156a8c8328537a968f547d1726a068051e61e8`.
-- **Day 10 Status:** **COMPLETED LOCALLY – Not yet published** (`processing/transformer.py`, `processing/__init__.py`, `tests/processing/test_transformer.py`, and `docs/PROJECT_STATUS.md`).
-- **Next Planned Milestone:** Day 11 – Data loading pipeline integration and validation.
-- **Live Data Provenance Note:** All `8` logical records currently stored in `cognistream.raw_events` are **explicitly tagged simulated fixture/synthetic records** (`is_simulated=True`). Live GitHub REST API and live ActivityWatch ingestion inside Airflow have not yet been executed.
+- **Latest Published Commit:** `main` synchronized with `origin/main` at `35fa6890861a4aeb54415cffd7deb873f716df4c`.
+- **Day 10 Status:** **COMPLETED AND PUBLISHED** (`feat: implement Polars transformation module and update Day 10 status`).
+- **Day 11 Status:** **Tasks 1–3 completed and approved; Task 4 documentation and final audit completed locally.** Three intended uncommitted Task 2 implementation files (`database/__init__.py`, `database/writer.py`, `tests/database/test_polars_writer.py`) plus `docs/PROJECT_STATUS.md` remain local. Day 11 has **not yet been committed or pushed**.
+- **Next Planned Milestone:** Day 12 – Base analytical metrics (`docs/METRICS.md` and baseline analytical queries).
+- **Live Data Provenance Note:** ClickHouse `cognistream.raw_events` currently holds **`11` logical (`FINAL`) records and `14` physical rows**. All currently stored logical records are **explicitly tagged simulated fixture/synthetic records** (`is_simulated=True`). No live GitHub or ActivityWatch extraction has been completed.
 
 ---
 
@@ -179,8 +242,8 @@ Apache Airflow 3.4.1 Ingestion DAG (airflow/dags/cognistream_ingestion_dag.py)
 
 > **Schedule Note:** ClickHouse deployment/schema/writer (originally Days 8–9) and the ClickHouse-to-Polars loader/pipeline were completed ahead of schedule on Days 7–8. React + Tremor frontend scaffolding (originally Day 7) remains pending.
 
-- [x] **Day 10 – Polars Transformations (`FR-007`):** Implemented locally & validated (`processing/transformer.py`, `tests/processing/test_transformer.py`; pending Git publication).
-- [ ] **Day 11 – Data Loading Pipeline:** Complete repeatable Polars-to-ClickHouse loading and failure-handling integration checks.
+- [x] **Day 10 – Polars Transformations (`FR-007`):** Completed and published (`35fa6890861a4aeb54415cffd7deb873f716df4c`).
+- [x] **Day 11 – Data Loading Pipeline:** Completed locally through Task 4 (pending Git publication).
 - [ ] **Day 12 – Base Analytical Metrics:** Document formal KPI definitions in `docs/METRICS.md` and validate baseline analytical queries (commits, IDE duration, event counts).
 - [ ] **Day 7 (Deferred) & Day 13 – React + Tremor Frontend Scaffold & Initial Dashboard:** Initialize `frontend/` with KPI cards and baseline charts (clearly labelling simulated data).
 - [ ] **Day 14 – Mid-Review Readiness:** Consolidated Week 2 technical review and status report.
